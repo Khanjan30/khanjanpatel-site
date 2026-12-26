@@ -25,6 +25,7 @@ export function useGrid() {
   return g;
 }
 export const longDate = (s: string) => new Date(s + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+export const shortDate = (s: string) => new Date(s + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 export const isYesterday = (s: string) => new Date(Date.now() - 864e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) === s;
 
 // The skyline was drawn for a December day (sunrise 7:18, sunset 16:36).

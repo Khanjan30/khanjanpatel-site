@@ -4,7 +4,7 @@ import { CenterMorphModal, CenterMorphModalContent } from '@/components/motion/c
 import City, { isDark } from './City';
 import Field from './Field';
 import Mixer from './Mixer';
-import { hourInNewYork, isYesterday, longDate, useGrid, winterHour, type Grid } from './useGrid';
+import { hourInNewYork, isYesterday, longDate, shortDate, useGrid, winterHour, type Grid } from './useGrid';
 import { earlier, recent, type Project } from './data/projects';
 
 const at = (v: number[], h: number) => { const i = Math.min(22, Math.floor(h)); return v[i] + (v[i + 1] - v[i]) * Math.min(1, h - i); };
@@ -49,11 +49,13 @@ function Hero({ grid }: { grid: Grid }) {
         <p className="big">I’m Khanjan Patel, a Cornell Tech MBA student. I find the pattern early, then build something useful with it.</p>
       </div>
       <div className="dial"><div className="wrap">
-        <p className="day"><b>{!isYesterday(date) ? 'New York State' : <>{picked === null ? 'This time yesterday' : 'Yesterday'}<i> in New York State</i></>}</b> <span><em>{isYesterday(date) && 'New York, '}</em>{longDate(date)}<i>. Real demand, updated every morning.</i></span></p>
         <div className="row">
-          <div className="now"><span className="t">{clock(shown)}</span> <NumberTicker value={mw} locale="en-US" duration={.35} animateOnMount={false} startOnView={false} /> megawatts</div>
+          <div className="now">
+            <div><span className="t">{clock(shown)}</span><small>{isYesterday(date) ? 'Yesterday, ' : ''}{shortDate(date)}</small></div>
+            <div><span className="mw"><NumberTicker value={mw} locale="en-US" duration={.35} animateOnMount={false} startOnView={false} /> megawatts</span><small>New York State’s real demand</small></div>
+          </div>
           <p className="say" key={now.name}><b>{now.name}</b>{now.text}</p>
-          <button className="play" type="button" onClick={() => setPlaying(p => !p)}>{playing ? 'Pause' : 'Play the day'}</button>
+          <button className="play" type="button" onClick={() => setPlaying(p => !p)}>{playing ? 'Pause' : <>Play<i> the day</i></>}</button>
         </div>
         <div className="track">
           <svg viewBox="0 0 1000 74" preserveAspectRatio="none" aria-hidden="true">
