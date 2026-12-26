@@ -80,11 +80,11 @@ function Chart({ grid }: { grid: Grid }) {
   return (
     <figure className="fig">
       <h3 className="figday">{isYesterday(date) ? 'Yesterday: ' : ''}{longDate(date)}</h3>
-      <div className="key"><span><i style={{ borderColor: '#1c1440' }} />What happened</span><span><i style={{ borderColor: '#ffd43d' }} />My forecast</span><span><i style={{ borderColor: '#fff', borderTopStyle: 'dotted' }} />Grid operator’s forecast</span></div>
+      <div className="key"><span><i style={{ borderColor: '#1c1440' }} />What happened</span><span><i style={{ borderColor: '#d63518' }} />My forecast</span><span><i style={{ borderColor: '#6b6591', borderTopStyle: 'dotted' }} />Grid operator’s forecast</span></div>
       <svg ref={box} role="img" aria-label={`New York State electricity demand on ${longDate(date)}. It peaked at ${Math.max(...actual).toLocaleString('en-US')} megawatts. My forecast peak was ${Math.max(...mine).toLocaleString('en-US')} and the grid operator's was ${Math.max(...operator).toLocaleString('en-US')}.`}>
-        <path d={line(operator, x, y)} fill="none" stroke="#fff" strokeWidth="4" strokeDasharray="1 9" strokeLinecap="round" />
+        <path d={line(operator, x, y)} fill="none" stroke="#6b6591" strokeWidth="4" strokeDasharray="1 9" strokeLinecap="round" />
         <path d={line(actual, x, y)} fill="none" stroke="#1c1440" strokeWidth="7" strokeLinejoin="round" />
-        <path d={line(mine, x, y)} fill="none" stroke="#ffd43d" strokeWidth="4" strokeLinejoin="round" />
+        <path d={line(mine, x, y)} fill="none" stroke="#d63518" strokeWidth="4" strokeLinejoin="round" />
         {[[0, 'Midnight', 'start'], [6, '6 AM', 'middle'], [12, 'Noon', 'middle'], [17, '5 PM', 'middle'], [23, '11 PM', 'end']].map(([i, t, an]) => <text key={t} x={x(+i)} y={H - 4} textAnchor={an as 'start'}>{t}</text>)}
       </svg>
       <figcaption className="cap">{r.mine === r.operator ? 'A tie.' : `${r.mine < r.operator ? 'My forecast' : 'The operator’s forecast'} was closer, by ${gap} percentage points.`} Both forecasts were made the day before. New results every morning.</figcaption>
