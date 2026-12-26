@@ -4,7 +4,7 @@ import { CenterMorphModal, CenterMorphModalContent } from '@/components/motion/c
 import City, { isDark } from './City';
 import Field from './Field';
 import Mixer from './Mixer';
-import { isYesterday, longDate, useGrid, winterHour, type Grid } from './useGrid';
+import { hourInNewYork, isYesterday, longDate, useGrid, winterHour, type Grid } from './useGrid';
 import { earlier, recent, type Project } from './data/projects';
 
 const at = (v: number[], h: number) => { const i = Math.min(22, Math.floor(h)); return v[i] + (v[i + 1] - v[i]) * Math.min(1, h - i); };
@@ -16,7 +16,7 @@ const chapters = (v: number[]): Chapter[] => {
   const hr = (i: number) => clock(i).replace(':00', '');
   const wake = Math.max(low + 1, v.findIndex((n, i) => i > low && n > v[low] * 1.02) - .5);
   const night = { name: 'Overnight', text: `New York uses the least power around ${hr(low)}.` }, late = { name: 'Evening', text: `Lights go off. By 11 PM, demand is ${mw(hi - v[23])} megawatts below the peak.` };
-  const peak = { name: 'Peak hours', text: 'The most power New York needed all day, and the hardest to supply.' };
+  const peak = { name: 'Peak hours', text: `Demand tops out at ${mw(hi)} megawatts around ${hr(top)}. These are the hardest hours to supply.` };
   const list: [number, { name: string; text: string }][] = top >= 13
     ? [[0, night], [wake, { name: 'Morning', text: `The state wakes up and needs ${mw(v[Math.min(10, top - 3)] - v[low])} more megawatts by ${hr(Math.min(10, top - 3))}.` }], [Math.min(10.5, top - 2.5), { name: 'Daytime', text: 'Homes, shops and offices keep demand high.' }], [top - 1.5, peak], [Math.min(21.5, top + 1.75), late]]
     : [[0, night], [Math.max(1, top - 1.5), peak], [top + 1.75, { name: 'Daytime', text: 'Homes, shops and offices keep demand high.' }], [18, late]];
@@ -25,8 +25,10 @@ const chapters = (v: number[]): Chapter[] => {
 const line = (v: number[], x: (i: number) => number, y: (n: number) => number) => v.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join('');
 
 function Hero({ grid }: { grid: Grid }) {
-  const { actual, date } = grid, lo = Math.min(...actual), hi = Math.max(...actual), peak = actual.indexOf(hi);
-  const [picked, setH] = useState<number | null>(null), h = picked ?? peak, sky = winterHour(h, date), [playing, setPlaying] = useState(false);
+  const { actual, date } = grid, lo = Math.min(...actual), hi = Math.max(...actual);
+  const [picked, setH] = useState<number | null>(null), [clockNow, setClock] = useState(hourInNewYork), h = picked ?? clockNow, // opens at the current New York time, on yesterday's numbers
+     sky = winterHour(h, date), [playing, setPlaying] = useState(false);
+  useEffect(() => { const t = setInterval(() => setClock(hourInNewYork()), 30000); return () => clearInterval(t); }, []);
   const day = chapters(actual), now = [...day].reverse().find(c => h >= c.from) ?? day[0];
   useEffect(() => { // every chapter stays up at least five seconds, however short it is
     if (!playing) return;
@@ -47,7 +49,7 @@ function Hero({ grid }: { grid: Grid }) {
         <p className="big">I’m Khanjan Patel, a Cornell Tech MBA student. I find the pattern early, then build something useful with it.</p>
       </div>
       <div className="dial"><div className="wrap">
-        <p className="day"><b>{isYesterday(date) ? 'Yesterday in New York State' : 'New York State'}</b> <span>{longDate(date)}<i>. Real demand, updated every morning.</i></span></p>
+        <p className="day"><b>{!isYesterday(date) ? 'New York State' : <>{picked === null ? 'This time yesterday' : 'Yesterday'}<i> in New York State</i></>}</b> <span><em>{isYesterday(date) && 'New York, '}</em>{longDate(date)}<i>. Real demand, updated every morning.</i></span></p>
         <div className="row">
           <div className="now"><span className="t">{clock(shown)}</span> <NumberTicker value={mw} locale="en-US" duration={.35} animateOnMount={false} startOnView={false} /> megawatts</div>
           <p className="say" key={now.name}><b>{now.name}</b>{now.text}</p>
@@ -128,18 +130,18 @@ const HOURS: Record<string, number> = { top: 6, morning: 8, midday: 12, projects
 
 export default function App() {
   const grid = useGrid(), { record } = grid, days = record.slice(-28);
-  const [p, setP] = useState<Project | null>(null), [open, setOpen] = useState(false), [t, setT] = useState(6), [copied, setCopied] = useState('Copy email');
+  const [p, setP] = useState<Project | null>(null), [open, setOpen] = useState(false), [t, setT] = useState(6), [inHero, setInHero] = useState(true), [copied, setCopied] = useState('Copy email');
   const show = (q: Project) => { setP(q); setOpen(true); };
   useEffect(() => { // the clock in the top bar follows the page
     const els = Object.keys(HOURS).map(id => document.getElementById(id)!);
-    const on = () => { const m = innerHeight * .45; let i = 0; els.forEach((e, k) => { if (e.getBoundingClientRect().top <= m) i = k; }); const r = els[i].getBoundingClientRect(), f = Math.min(1, Math.max(0, (m - r.top) / r.height)), a = HOURS[els[i].id], b = HOURS[els[i + 1]?.id] ?? 23.75; setT(Math.round((a + (b - a) * f) * 4) / 4); };
+    const on = () => { const m = innerHeight * .45; let i = 0; els.forEach((e, k) => { if (e.getBoundingClientRect().top <= m) i = k; }); setInHero(i === 0); const r = els[i].getBoundingClientRect(), f = Math.min(1, Math.max(0, (m - r.top) / r.height)), a = HOURS[els[i].id], b = HOURS[els[i + 1]?.id] ?? 23.75; setT(Math.round((a + (b - a) * f) * 4) / 4); };
     on(); addEventListener('scroll', on, { passive: true }); return () => removeEventListener('scroll', on);
   }, []);
   const city = record.filter(r => r.cityMine < r.cityOperator).length, won = record.filter(r => r.mine < r.operator).length, avg = (k: 'mine' | 'operator') => (record.reduce((s, r) => s + r[k], 0) / record.length).toFixed(1);
   const mail = 'khanjanp3003@gmail.com';
   return (<>
     <nav className="bar" aria-label="Main"><div className="wrap">
-      <a className="me" href="#top">Khanjan Patel</a><a className="path" href="#morning">Path</a><a href="#projects">Projects</a><a href="#contact">Contact</a><span className="clock" aria-hidden="true">{clock(t)}</span>
+      <a className="me" href="#top">Khanjan Patel</a><a className="path" href="#morning">Path</a><a href="#projects">Projects</a><a href="#contact">Contact</a><span className="clock" aria-hidden="true" style={{ visibility: inHero ? 'hidden' : undefined }}>{clock(t)}</span>
     </div></nav>
     <main>
       <Hero grid={grid} />
