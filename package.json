@@ -7,7 +7,7 @@
   "build": "node scripts/refresh-grid.mjs && vite build"
  },
  "dependencies": {
-  "@fontsource-variable/familjen-grotesk": "^6.0.0",
+  "@fontsource-variable/archivo": "^6.0.0",
   "clsx": "^2.1.1",
   "lucide-react": "^1.96.0",
   "motion": "^15.0.3",

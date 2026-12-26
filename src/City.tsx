@@ -38,7 +38,9 @@ export default function City({ hour, load }: { hour: number; load: number }) {
     g.fillStyle = sky; g.fillRect(0, 0, W, H);
     // sun by day (New York winter, about 7:20 to 16:30), moon by night
     const day = (hour - 7.3) / 9.3, up = day > -.05 && day < 1.05, m = up ? day : ((hour + 24 - 16.6) % 24) / 14.7;
-    const sx = W * (.45 + .5 * m), sy = base - 30 - Math.sin(Math.PI * Math.min(1, Math.max(0, m))) * (base * .62);
+    const low = Math.sin(Math.PI * Math.min(1, Math.max(0, m))), sx = W * (.45 + .5 * m);
+    // on phones the sun and moon stay below the text
+    const sy = phone ? base - room + 20 + (1 - low) * room * .45 : base - 30 - low * (base * .62);
     g.fillStyle = up ? (day > .85 || day < .1 ? '#ffe9a8' : '#fff6cf') : '#f3ead9';
     g.beginPath(); g.arc(sx, sy, up ? 44 * u + 10 : 20 * u + 6, 0, 7); g.fill();
     if (!up) { g.fillStyle = css(top); g.beginPath(); g.arc(sx + 11 * u + 3, sy - 6, 18 * u + 5, 0, 7); g.fill(); }
