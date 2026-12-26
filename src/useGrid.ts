@@ -37,8 +37,8 @@ export function winterHour(h: number, date: string) {
   return h < up ? h / up * 7.3 : h < down ? 7.3 + (h - up) / (down - up) * 9.3 : 16.6 + (h - down) / (24 - down) * 7.4;
 }
 
-// The time in New York right now, as an hour from 0 to 23 in quarter-hour steps. The data ends at 11 PM.
+// The time in New York right now, as an hour from 0 to 23 to the minute. The data ends at 11 PM.
 export function hourInNewYork() {
   const [h, m] = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit' }).split(':').map(Number);
-  return Math.min(23, h % 24 + Math.floor(m / 15) / 4);
+  return Math.min(23, h % 24 + m / 60);
 }

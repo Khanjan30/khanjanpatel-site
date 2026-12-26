@@ -8,7 +8,7 @@ import { hourInNewYork, isYesterday, longDate, useGrid, winterHour, type Grid } 
 import { earlier, recent, type Project } from './data/projects';
 
 const at = (v: number[], h: number) => { const i = Math.min(22, Math.floor(h)); return v[i] + (v[i + 1] - v[i]) * Math.min(1, h - i); };
-const clock = (h: number) => { const m = Math.round(h * 4) * 15, H = Math.floor(m / 60) % 24; return `${H % 12 || 12}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
+const clock = (h: number) => { const m = Math.round(h * 60), H = Math.floor(m / 60) % 24; return `${H % 12 || 12}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
 // The day in a few chapters, worked out from that day's own numbers. One caption per chapter, so there is time to read it.
 type Chapter = { from: number; to: number; name: string; text: string };
 const chapters = (v: number[]): Chapter[] => {
@@ -28,7 +28,7 @@ function Hero({ grid }: { grid: Grid }) {
   const { actual, date } = grid, lo = Math.min(...actual), hi = Math.max(...actual);
   const [picked, setH] = useState<number | null>(null), [clockNow, setClock] = useState(hourInNewYork), h = picked ?? clockNow, // opens at the current New York time, on yesterday's numbers
      sky = winterHour(h, date), [playing, setPlaying] = useState(false);
-  useEffect(() => { const t = setInterval(() => setClock(hourInNewYork()), 30000); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => setClock(hourInNewYork()), 2000); return () => clearInterval(t); }, []);
   const day = chapters(actual), now = [...day].reverse().find(c => h >= c.from) ?? day[0];
   useEffect(() => { // every chapter stays up at least five seconds, however short it is
     if (!playing) return;
@@ -61,7 +61,7 @@ function Hero({ grid }: { grid: Grid }) {
             <line x1={x(h)} x2={x(h)} y1="0" y2="74" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             <line x1={x(h)} x2={x(h)} y1={y(at(actual, h))} y2={y(at(actual, h))} stroke="#fff" strokeWidth="20" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
-          <input type="range" min="0" max="23" step="0.25" value={h} aria-label="Hour of the day" aria-valuetext={`${clock(h)}, ${mw} megawatts`} onChange={e => { setPlaying(false); setH(+e.target.value); }} />
+          <input type="range" min="0" max="23" step="any" value={h} aria-label="Hour of the day" aria-valuetext={`${clock(h)}, ${mw} megawatts`} onChange={e => { setPlaying(false); setH(Math.round(+e.target.value * 4) / 4); }} />
         </div>
         <div className="hrs"><span>Midnight</span><span>Drag to change the hour</span><span>11 PM</span></div>
       </div></div>
