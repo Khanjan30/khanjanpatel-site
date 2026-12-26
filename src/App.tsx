@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { NumberTicker } from '@/components/motion/number-ticker';
-import { CenterMorphModal, CenterMorphModalContent } from '@/components/motion/center-morph-modal';
 import City, { isDark } from './City';
 import Field from './Field';
 import Mixer from './Mixer';
@@ -92,10 +91,12 @@ function Chart({ grid }: { grid: Grid }) {
   );
 }
 
-const List = ({ items, open, small }: { items: Project[]; open: (p: Project) => void; small?: boolean }) => (
+// Rows with their own section jump to it. The others open in place.
+const List = ({ items, small }: { items: Project[]; small?: boolean }) => (
   <ul className={`list ${small ? 'small' : ''}`}>{items.map(p => {
-    const inner = <><h3>{p.name}</h3><p>{p.line}</p><span className="st">{p.status}</span></>;
-    return <li key={p.name}>{p.jump ? <a className="rowl" href={`#${p.jump}`}>{inner}</a> : <button className="rowl" type="button" aria-haspopup="dialog" onClick={() => open(p)}>{inner}</button>}</li>;
+    const inner = <><h3>{p.name}</h3><p>{p.line}</p><span className="st">{p.status}</span><svg className="mk" viewBox="0 0 20 20" aria-hidden="true">{p.jump ? <path d="M10 2V17M4 11L10 17L16 11" /> : <><path d="M2 10H18" /><path className="v" d="M10 2V18" /></>}</svg></>;
+    return <li key={p.name}>{p.jump ? <a className="rowl" href={`#${p.jump}`}>{inner}</a> : <details><summary className="rowl">{inner}</summary>
+      <div className="more"><p>{p.what}</p><div><h4>What I did</h4><p>{p.did}</p></div><div><h4>Where it stands</h4><p>{p.result}</p></div>{p.link && <a className="go" href={p.link}>{p.linkText}</a>}</div></details>}</li>;
   })}</ul>
 );
 
@@ -132,8 +133,7 @@ const HOURS: Record<string, number> = { top: 6, morning: 8, midday: 12, projects
 
 export default function App() {
   const grid = useGrid(), { record } = grid, days = record.slice(-28);
-  const [p, setP] = useState<Project | null>(null), [open, setOpen] = useState(false), [t, setT] = useState(6), [inHero, setInHero] = useState(true), [copied, setCopied] = useState('Copy email');
-  const show = (q: Project) => { setP(q); setOpen(true); };
+  const [t, setT] = useState(6), [inHero, setInHero] = useState(true), [copied, setCopied] = useState('Copy email');
   useEffect(() => { // the clock in the top bar follows the page
     const els = Object.keys(HOURS).map(id => document.getElementById(id)!);
     const on = () => { const m = innerHeight * .45; let i = 0; els.forEach((e, k) => { if (e.getBoundingClientRect().top <= m) i = k; }); setInHero(i === 0); const r = els[i].getBoundingClientRect(), f = Math.min(1, Math.max(0, (m - r.top) / r.height)), a = HOURS[els[i].id], b = HOURS[els[i + 1]?.id] ?? 23.75; setT(Math.round((a + (b - a) * f) * 4) / 4); };
@@ -150,7 +150,7 @@ export default function App() {
       <section className="hour morning" id="morning"><div className="wrap">
         <p className="when">8 AM. The city wakes up.</p>
         <div className="two">
-          <div><h2>Ten customers in every hundred carried the company.</h2><p className="big">At C1, I rebuilt how sales data moved, from four scattered systems into one model. The risk was sitting in plain sight.</p></div>
+          <div><h2>Ten customers in every hundred carried the company.</h2><p className="big">At C1 (formerly ConvergeOne), I rebuilt how sales data moved, from four scattered systems into one model. The risk was sitting in plain sight.</p></div>
           <div><div className="hundred" role="img" aria-label="One hundred dots, ten of them highlighted">{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < 10 ? 'on' : ''} />)}</div><p className="cap">The red dots are the top 10% of customers. They brought in 87% of total revenue.</p></div>
         </div>
         <ul className="facts">
@@ -168,9 +168,9 @@ export default function App() {
       <section className="hour afternoon" id="projects"><div className="wrap">
         <p className="when">3 PM. Time to build.</p>
         <h2>What I’ve been making.</h2>
-        <List items={recent} open={show} />
+        <List items={recent} />
         <h3 className="sub">Earlier work</h3>
-        <List items={earlier} open={show} small />
+        <List items={earlier} small />
       </div></section>
       <section className="hour five" id="peak"><div className="wrap">
         <p className="when">5 PM. Peak hours.</p>
@@ -218,8 +218,5 @@ export default function App() {
         <footer><span>Khanjan Patel, New York City</span><span>Demand data: New York Independent System Operator. Window lights are illustrative.</span></footer>
       </div></section>
     </main>
-    <CenterMorphModal open={open} onOpenChange={setOpen}><CenterMorphModalContent ariaLabel={p ? p.name : 'Project'} className="max-w-[38rem]" backdropClassName="bg-[#1f1550]/70">
-      {p && <div className="sheet"><h3>{p.name}</h3><p>{p.what}</p><h4>What I did</h4><p>{p.did}</p><h4>Where it stands</h4><p>{p.result}</p>{p.link && <a className="go" href={p.link}>{p.linkText}</a>}</div>}
-    </CenterMorphModalContent></CenterMorphModal>
   </>);
 }
