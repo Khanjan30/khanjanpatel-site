@@ -49,7 +49,9 @@ function garment(slices: Slice[], along: 'x' | 'y', skel: T.Skeleton, mat: T.Mat
 }
 type Kit = { skin: string; hair: string; shirt: string; shorts: string; trim: string; racket: string };
 
+const BENT = ['Spine', 'Spine1', 'Spine2', 'Neck', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'];
 class Figure {
+  rest: Record<string, T.Quaternion> = {};
   root: T.Group; b: Record<string, T.Object3D> = {}; mix: T.AnimationMixer; idle: T.AnimationAction; run: T.AnimationAction; racket: T.Group; x = 0; z = 0; speed = 0; yaw = 0; side = 1; lastSide = 1; kick = 0;
   constructor(gltf: { scene: T.Object3D; animations: T.AnimationClip[] }, private face: number, private hand: 1 | -1, kit: Kit) {
     // face: 1 looks toward the viewer. hand: which hand holds the racket, 1 is right.
@@ -79,7 +81,9 @@ class Figure {
     // the hips turn toward the run while the chest keeps facing the net
     const f = this.face, want = going > .12 ? Math.atan2(vx, f * Math.max(.0, f * vz) + f * 1.1) : f > 0 ? 0 : Math.PI, home = f > 0 ? 0 : Math.PI;
     let off = want - home; off = Math.atan2(Math.sin(off), Math.cos(off)); this.yaw += (clamp(off, -1.25, 1.25) * going - this.yaw) * Math.min(1, dt * 9);
-    this.run.setEffectiveWeight(going); this.idle.setEffectiveWeight(1 - going); this.run.timeScale = .75 + this.speed * .13; this.mix.update(dt);
+    this.run.setEffectiveWeight(going); this.idle.setEffectiveWeight(1 - going); this.run.timeScale = .75 + this.speed * .13;
+    // undo last frame's twist first: the clip does not rewrite bones while time stands still
+    for (const n in this.rest) this.b[n].quaternion.copy(this.rest[n]); this.mix.update(dt); for (const n of BENT) (this.rest[n] ??= new T.Quaternion()).copy(this.b[n].quaternion);
     const p = pose(keys, t), ready = clamp(1 - going, 0, 1); this.root.position.set(x, -.05 * ready, z); this.root.rotation.set(0, home + this.yaw, 0); this.root.updateWorldMatrix(true, true);
     const B = this.b, turn = (-this.yaw - p.twist * side * -f * -1) / 3; for (const n of ['Spine', 'Spine1', 'Spine2']) B[n].rotateY(turn); B.Spine.rotateX(.16); B.Neck.rotateY(-turn * 1.6); this.root.updateWorldMatrix(false, true);
     const toWorld = (v: T.Vector3) => V(x + v.x * side, v.y - .04, z + v.z * f), hand = toWorld(p.hand), dir = V(p.dir.x * side, p.dir.y, p.dir.z * f).normalize();
@@ -151,7 +155,7 @@ export async function createStage(cv: HTMLCanvasElement, small: boolean, calm: b
   const marks = new T.InstancedMesh(new T.CircleGeometry(.1, 14), new T.MeshBasicMaterial({ color: '#e9b08e', transparent: true, opacity: .55, depthWrite: false }), 60); marks.count = 0; marks.frustumCulled = false; s.add(marks);
   // where you can send it
   const zoneT = new T.CanvasTexture(canvas(128, 256, g => { const f = g.createLinearGradient(0, 0, 0, 256); f.addColorStop(0, 'rgba(255,255,255,.85)'); f.addColorStop(1, 'rgba(255,255,255,.05)'); g.fillStyle = f; g.fillRect(0, 0, 128, 256); })); const zone = [-1, 1].map(e => { const z = flat(HALF - .1, 5.3, new T.MeshBasicMaterial({ map: zoneT, color: '#ffd43d', transparent: true, opacity: 0, depthWrite: false })); z.position.set(e * HALF / 2, .015, -9.15); s.add(z); return z; });
-  const ring = new T.Mesh(new T.RingGeometry(.5, .6, 48), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; s.add(ring);
+  const hoop = (a: number, b: number, c: string) => { const m = new T.Mesh(new T.RingGeometry(a, b, 56), new T.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, fog: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(0, .025, -9.7); s.add(m); return m; }, ring = hoop(.5, .72, '#ffd43d'), timer = hoop(.74, .8, '#fff'); // the ring is your aim; the outer one closes as the ball arrives
 
   const halo = flat(3.4, 3.4, new T.MeshBasicMaterial({ map: soft, color: '#fff', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); halo.position.y = .013; s.add(halo);
   let comp: EffectComposer | null = null, bloom: UnrealBloomPass | null = null; if (!small) { comp = new EffectComposer(r, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 })); comp.addPass(new RenderPass(s, cam)); bloom = new UnrealBloomPass(new T.Vector2(400, 300), .32, .55, .92); comp.addPass(bloom); comp.addPass(new OutputPass()); }
@@ -174,7 +178,7 @@ export async function createStage(cv: HTMLCanvasElement, small: boolean, calm: b
     if (f && m.t >= f.t1 && bounced !== f && f.end !== 'net') { bounced = f; for (let i = 0; i < 14; i++) { const j = dn++ % D; dp.set([f.bx, .04, -f.bz], j * 3); dv[j].set((rnd(t0 + i) - .5) * 1.6, .5 + rnd(t0 + i + .3) * 1.2, (rnd(t0 + i + .6) - .5) * 1.6); } }
     for (let j = 0; j < D; j++) if (dp[j * 3 + 1] > -1) { dv[j].y -= 3.2 * dt; dp[j * 3] += dv[j].x * dt; dp[j * 3 + 1] += dv[j].y * dt; dp[j * 3 + 2] += dv[j].z * dt; if (dp[j * 3 + 1] < 0) dp[j * 3 + 1] = -9; } dg.attributes.position.needsUpdate = true;
     marks.count = Math.min(60, m.marks.length); for (let i = 0; i < marks.count; i++) { const q = m.marks[m.marks.length - marks.count + i]; o.position.set(q.x, .011, -q.z); o.rotation.set(-Math.PI / 2, 0, 0); o.scale.set(1, 1.6, 1); o.updateMatrix(); marks.setMatrixAt(i, o.matrix); } o.rotation.set(0, 0, 0); o.scale.setScalar(1); marks.instanceMatrix.needsUpdate = true;
-    const show = m.pick ?? (slow > .25 ? aim : null); ring.visible = live && show !== null; if (show !== null) ring.position.set(clamp(show, -3.2, 3.2), .02, -9.7); zone.forEach((z, i) => { const on = aim === null || Math.sign(aim) === (i ? 1 : -1); (z.material as T.MeshBasicMaterial).opacity = live ? slow * (on ? .5 : .16) : 0; });
+    const out = Math.abs(m.aim) > HALF, left = live && m.deciding() ? (m.contact() - m.t) / .4 : 0; ring.visible = live; ring.position.x = m.aim; (ring.material as T.MeshBasicMaterial).color.set(out ? '#ff2b1c' : '#ffd43d'); timer.visible = left > 0; timer.position.x = m.aim; timer.scale.setScalar(1 + left * 2.6); if (live) aim = m.aim; zone.forEach((z, i) => { const on = aim === null || Math.sign(aim) === (i ? 1 : -1); (z.material as T.MeshBasicMaterial).opacity = live ? slow * (on ? .3 : 0) : 0; });
     halo.position.x = him.x; halo.position.z = him.z; (halo.material as T.MeshBasicMaterial).opacity = live ? slow * .75 : 0; r.toneMappingExposure = 1.02 - slow * .16;
     if (cheer < 1.6) { cheer += dt; seat(cheer < 1.6 ? cheer + .01 : 0); }
     // a calm broadcast view that drops in behind your shoulder when time slows
