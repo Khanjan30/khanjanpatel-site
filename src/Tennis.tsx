@@ -17,7 +17,7 @@ export default function Tennis() {
   };
 
   useEffect(() => {
-    const c = cv.current!, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let stage: Stage | null = null, dead = false, raf = 0, last = 0, target = 0, slow = 0, settled = 0, shown = '', said = '', told = '', lessons = 0, seen = false, drawn = 0, nb: AudioBuffer | null = null;
+    const c = cv.current!, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let stage: Stage | null = null, dead = false, raf = 0, last = 0, target = 0, slow = 0, settled = 0, waited = 0, shown = '', said = '', told = '', lessons = 0, seen = false, drawn = 0, nb: AudioBuffer | null = null;
     const playing = () => at.current === 'play';
     const sfx = (kind: 'hit' | 'bounce' | 'crowd' | 'slow', v = 1) => {
       const ac = audio.current; if (!ac || !loud.current) return; const t = ac.currentTime, out = ac.createGain(); out.connect(ac.destination);
@@ -38,7 +38,9 @@ export default function Tennis() {
         if (keys.size) target = Math.max(-5, Math.min(5, target + (keys.has('ArrowRight') ? 1 : -1) * real * 9));
         const was = m.aim; m.aim += (target - m.aim) * Math.min(1, real * 22); if (real > 0) m.shake += (Math.abs(m.aim - was) / real - m.shake) * Math.min(1, real * 16);
         // the first two shots wait until the ring is on the right side and steady
-        const think = m.deciding(), teach = m.level === 1 && lessons < 2; if (!think) settled = 0; else if (m.aim * m.open() > 1.5 && Math.abs(m.aim) < 3.9 && m.shake < 2) settled += real; const hold = teach && settled < .3;
+        const think = m.deciding(), teach = m.level === 1 && lessons < 2; if (!think) settled = waited = 0; else { waited += real; if (m.aim * m.open() > 1) settled += real; }
+        // practice never gets stuck: the ring stays inside the lines, and after six seconds play goes on regardless
+        if (teach) m.aim = Math.max(-3.6, Math.min(3.6, m.aim)); const hold = teach && settled < .35 && waited < 6;
         if (think && !told) { told = teach ? m.open() > 0 ? 'He’s leaning left. Move the ring right.' : 'He’s leaning right. Move the ring left.' : 'Aim'; setTip(told); sfx('slow'); }
         if (!think && told) { told = ''; setTip(''); lessons++; }
         dt = real * (think ? hold ? 0 : .4 / Math.max(.55, 1.4 - m.level * .15) : 1); let n = dt; while (n > 0) { const d = Math.min(n, 1 / 120); m.step(d); n -= d; if (m.event) events(); if (!think && m.deciding()) break; } events();
