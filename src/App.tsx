@@ -199,9 +199,9 @@ export default function App() {
       <section className="hour nine" id="evening"><div className="wrap">
         <p className="when">9 PM. Off the clock.</p>
         <h2>Read the player, not the score.</h2>
-        <p className="big">Twelve years of national-level tennis taught me that. Find the weak side, work it, then finish. Your turn.</p>
+        <p className="big">Twelve years of national-level tennis taught me that. Your turn.</p>
         <Tennis />
-        <p className="cap wide">The plan is borrowed from Rafael Nadal, who beat Roger Federer on clay by sending heavy left-handed topspin high to his backhand.</p>
+        <p className="cap wide">You play left-handed, against a one-handed backhand. A nod to Rafael Nadal and Roger Federer on clay.</p>
         <div className="off">
           <div><svg viewBox="0 0 300 130" aria-hidden="true">{Array.from({ length: 30 }, (_, i) => { const k = 14 + 84 * Math.abs(Math.sin(i * .52)) * (.55 + .45 * Math.abs(Math.sin(i * 1.9))); return <rect key={i} x={i * 10} y={65 - k / 2} width="6" height={k} rx="3" fill={i < 15 ? '#ffd43d' : '#ffc2a6'} />; })}</svg><h3>DJing</h3><p>Afro house and melodic techno. The whole craft is bringing in the next track on exactly the right beat.</p></div>
           <div><svg viewBox="0 0 300 130" aria-hidden="true"><path d="M4 100L52 84L92 104L140 62L176 78L226 34L296 14" fill="none" stroke="#ffc2a6" strokeWidth="6" strokeLinejoin="round" /><circle cx="92" cy="104" r="12" fill="#ffd43d" /></svg><h3>Investing</h3><p>Stocks, crypto and physical assets, across countries. Picking is half of it. Knowing when is the other half.</p></div>
