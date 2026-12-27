@@ -201,7 +201,7 @@ export default function App() {
         <h2>Read the player, not the score.</h2>
         <p className="big">Twelve years of national-level tennis taught me that. Your turn.</p>
         <Tennis />
-        <p className="cap wide">You play left-handed, against a one-handed backhand. A nod to Rafael Nadal and Roger Federer on clay.</p>
+        <p className="cap wide">You play left-handed, against a one-handed backhand. A nod to Rafael Nadal and Roger Federer on clay. The strokes are recorded from real league players: <a href="https://github.com/jdpulgarin/Tennis-MoCap">Tennis-MoCap</a> by J. D. Pulgarin-Giraldo and team, adapted under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
         <div className="off">
           <div><svg viewBox="0 0 300 130" aria-hidden="true">{Array.from({ length: 30 }, (_, i) => { const k = 14 + 84 * Math.abs(Math.sin(i * .52)) * (.55 + .45 * Math.abs(Math.sin(i * 1.9))); return <rect key={i} x={i * 10} y={65 - k / 2} width="6" height={k} rx="3" fill={i < 15 ? '#ffd43d' : '#ffc2a6'} />; })}</svg><h3>Music</h3><p>The language doesn’t matter. If the beat has the right pace, I’m already dancing. I also DJ.</p></div>
           <div><svg viewBox="0 0 300 130" aria-hidden="true"><path d="M4 100L52 84L92 104L140 62L176 78L226 34L296 14" fill="none" stroke="#ffc2a6" strokeWidth="6" strokeLinejoin="round" /><circle cx="92" cy="104" r="12" fill="#ffd43d" /></svg><h3>Investing</h3><p>Stocks, crypto and physical assets, across countries. Picking is half of it. Knowing when is the other half.</p></div>

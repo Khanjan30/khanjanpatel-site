@@ -9,34 +9,13 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import model from './playerModel';
-import { ballAt, BASE, HALF, type Match } from './tennis';
+import { Athlete, type Plan } from './athlete';
+import { ballAt, BASE, HALF, type Flight, type Match } from './tennis';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (k: number) => k * k * (3 - 2 * k);
+const v1 = V(), v2 = V();
 const rnd = (n: number) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 const canvas = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')!); return c; };
-
-/** One moment of a swing: where the hands are and where the racket points. x is toward the ball's side, y up, z toward the net. */
-type Key = { t: number; hand: number[]; dir: number[]; twist: number };
-const FORE: Key[] = [
-  { t: -.62, hand: [.12, 1.12, .42], dir: [-.25, .75, .5], twist: 0 }, { t: -.3, hand: [.62, 1.2, -.3], dir: [.35, .85, -.5], twist: .85 }, { t: -.12, hand: [.68, .78, -.22], dir: [.55, -.15, -.8], twist: .7 },
-  { t: 0, hand: [.6, 1.05, .5], dir: [.97, .02, .22], twist: 0 }, { t: .13, hand: [.12, 1.5, .62], dir: [-.1, .75, .65], twist: -.5 }, { t: .3, hand: [-.32, 1.6, .2], dir: [-.5, .1, -.85], twist: -.65 }, { t: .75, hand: [.12, 1.12, .42], dir: [-.25, .75, .5], twist: 0 }];
-const ONE_HAND: Key[] = [
-  { t: -.62, hand: [-.1, 1.12, .42], dir: [.25, .75, .5], twist: 0 }, { t: -.3, hand: [.42, 1.15, -.12], dir: [.3, .85, -.55], twist: .95 }, { t: -.12, hand: [.48, .8, -.08], dir: [.5, -.1, -.85], twist: .8 },
-  { t: 0, hand: [.5, 1.05, .56], dir: [.95, .1, .28], twist: .35 }, { t: .14, hand: [.62, 1.55, .5], dir: [.55, .8, .25], twist: .05 }, { t: .32, hand: [.72, 1.72, .12], dir: [.5, .8, -.4], twist: -.12 }, { t: .8, hand: [-.1, 1.12, .42], dir: [.25, .75, .5], twist: 0 }];
-const SERVE: Key[] = [
-  { t: -1.1, hand: [.1, 1.15, .45], dir: [0, .6, .8], twist: .3 }, { t: -.45, hand: [.5, 1.55, -.2], dir: [.1, .95, -.2], twist: .8 }, { t: -.16, hand: [.3, 1.6, -.28], dir: [.1, -.75, -.65], twist: .6 },
-  { t: 0, hand: [.16, 2.02, .3], dir: [.05, .97, .22], twist: -.1 }, { t: .16, hand: [-.12, 1.35, .62], dir: [-.2, -.55, .8], twist: -.6 }, { t: .4, hand: [-.36, .95, .2], dir: [-.4, -.7, -.5], twist: -.5 }, { t: .95, hand: [-.1, 1.12, .42], dir: [.25, .75, .5], twist: 0 }];
-function pose(keys: Key[], t: number) {
-  let i = 0; while (i < keys.length - 2 && t > keys[i + 1].t) i++;
-  const a = keys[i], b = keys[i + 1], raw = clamp((t - a.t) / (b.t - a.t), 0, 1), fast = a.t >= -.13 && a.t < .05, k = fast ? raw : ease(raw), m = (p: number[], q: number[]) => V(...p as [number, number, number]).lerp(V(...q as [number, number, number]), k);
-  return { hand: m(a.hand, b.hand), dir: m(a.dir, b.dir).normalize(), twist: T.MathUtils.lerp(a.twist, b.twist, k) };
-}
-
-const q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = V(), v2 = V(), v3 = V();
-function turnTo(bone: T.Object3D, child: T.Object3D, target: T.Vector3) { // swing one bone so its child points at a target
-  bone.getWorldPosition(v1); child.getWorldPosition(v2).sub(v1).normalize(); v3.copy(target).sub(v1).normalize();
-  q1.setFromUnitVectors(v2, v3).multiply(bone.getWorldQuaternion(q2)); bone.parent!.getWorldQuaternion(q2).invert(); bone.quaternion.copy(q2.multiply(q1)); bone.updateWorldMatrix(false, true);
-}
 
 // Tennis kit, built as soft tubes around the resting figure and tied to the same bones.
 type Slice = { c: number[]; rx: number; rz: number; w: [string, number][] };
@@ -49,50 +28,24 @@ function garment(slices: Slice[], along: 'x' | 'y', skel: T.Skeleton, mat: T.Mat
 }
 type Kit = { skin: string; hair: string; shirt: string; shorts: string; trim: string; racket: string };
 
-const BENT = ['Spine', 'Spine1', 'Spine2', 'Neck', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm'];
-class Figure {
-  rest: Record<string, T.Quaternion> = {};
-  root: T.Group; b: Record<string, T.Object3D> = {}; mix: T.AnimationMixer; idle: T.AnimationAction; run: T.AnimationAction; racket: T.Group; x = 0; z = 0; speed = 0; yaw = 0; side = 1; lastSide = 1; kick = 0;
-  constructor(gltf: { scene: T.Object3D; animations: T.AnimationClip[] }, private face: number, private hand: 1 | -1, kit: Kit) {
+export class Figure {
+  root: T.Group; b: Record<string, T.Object3D> = {}; racket: T.Group; body: Athlete;
+  constructor(gltf: { scene: T.Object3D; animations: T.AnimationClip[] }, face: number, hand: 1 | -1, kit: Kit) {
     // face: 1 looks toward the viewer. hand: which hand holds the racket, 1 is right.
     this.root = clone(gltf.scene) as T.Group; const meshes: T.SkinnedMesh[] = []; this.root.traverse(o => { this.b[o.name.replace(/^mixamorig:?/, '')] = o; if ((o as T.SkinnedMesh).isSkinnedMesh) meshes.push(o as T.SkinnedMesh); });
-    const frame = kit.racket, cloth = (c: string) => new T.MeshStandardMaterial({ color: c, roughness: .85, side: T.DoubleSide, envMapIntensity: .6 }), skin = new T.Color(kit.skin), white = new T.Color('#f1eee8'), trim = new T.Color(kit.trim);
-    for (const m of meshes) { m.castShadow = true; m.frustumCulled = false; const g = m.geometry = m.geometry.clone(), p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = Math.abs(p.getX(i)); (y < .03 ? trim : y < .2 ? white : x > .66 && x < .735 ? white : skin).toArray(c, i * 3); } g.setAttribute('color', new T.BufferAttribute(c, 3)); m.material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, envMapIntensity: .6 }); }
+    const frame = kit.racket, cloth = (c: string) => new T.MeshStandardMaterial({ color: c, roughness: .85, side: T.DoubleSide, envMapIntensity: .6 }), skin = new T.Color(kit.skin), white = new T.Color('#f1eee8'), trim = new T.Color(kit.trim), top = new T.Color(kit.shirt), low = new T.Color(kit.shorts);
+    for (const m of meshes) { m.castShadow = true; m.frustumCulled = false; const g = m.geometry = m.geometry.clone(), p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = Math.abs(p.getX(i)); (y < .03 ? trim : y < .2 ? white : x > .66 && x < .735 ? white : y > 1.05 && y < 1.505 && x < .31 ? top : y > .62 && y <= 1.05 && x < .24 ? low : skin).toArray(c, i * 3); } g.setAttribute('color', new T.BufferAttribute(c, 3)); m.material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, envMapIntensity: .6 }); }
     const m0 = meshes[0], K = m0.skeleton, shirt = cloth(kit.shirt), shorts = cloth(kit.shorts), t = (y: number, rx: number, rz: number, w: [string, number][], z = .008): Slice => ({ c: [0, y, z], rx, rz, w });
     garment([t(.9, .226, .184, [['Hips', 1]], -.004), t(.98, .21, .17, [['Hips', 1]], -.002), t(1.06, .194, .154, [['Hips', .5], ['Spine', .5]], .002), t(1.14, .184, .145, [['Spine', 1]]), t(1.22, .192, .152, [['Spine', .4], ['Spine1', .6]], .01), t(1.3, .204, .16, [['Spine1', .7], ['Spine2', .3]], .012), t(1.37, .214, .155, [['Spine2', 1]], .004), t(1.43, .216, .146, [['Spine2', 1]], -.014), t(1.475, .186, .124, [['Spine2', 1]], -.022), t(1.508, .112, .092, [['Spine2', 1]], -.02), t(1.52, .066, .066, [['Spine2', .6], ['Neck', .4]], -.016)], 'y', K, shirt, m0);
     for (const e of [1, -1]) { const n = e > 0 ? 'Left' : 'Right'; garment([.1, .15, .2, .26, .33].map((x, i) => ({ c: [e * x, 1.428, -.055], rx: [.09, .1, .098, .092, .09][i], rz: [.09, .098, .095, .092, .09][i], w: (i < 1 ? [[n + 'Shoulder', 1]] : i < 2 ? [[n + 'Shoulder', .5], [n + 'Arm', .5]] : [[n + 'Arm', 1]]) as [string, number][] })), 'x', K, shirt, m0);
       garment([[.99, .098, .13, 1], [.95, .104, .143, .8], [.88, .118, .148, .3], [.78, .116, .135, 0], [.68, .114, .125, 0], [.6, .113, .12, 0]].map(([y, rx, rz, h]) => ({ c: [e * .098, y, 0], rx, rz, w: [['Hips', h], [n + 'UpLeg', 1 - h]] as [string, number][] })), 'y', K, shorts, m0); this.b[n + 'Arm'].position.multiplyScalar(1.16); }
     const H = this.b.Head, hair = new T.Mesh(new T.SphereGeometry(.098, 20, 14, 0, Math.PI * 2, 0, Math.PI * .56), new T.MeshStandardMaterial({ color: kit.hair, roughness: .9 })); hair.scale.set(.98, 1.12, 1.18); hair.castShadow = true; this.root.updateWorldMatrix(true, true); const hw = H.getWorldPosition(V()); hair.position.set(hw.x, 1.705, hw.z - .012); hair.rotation.x = -.32; this.root.add(hair); hair.updateWorldMatrix(true, false); H.attach(hair);
-    this.mix = new T.AnimationMixer(this.root); const get = (n: string) => this.mix.clipAction(gltf.animations.find(a => a.name === n)!); this.idle = get('idle'); this.run = get('run'); this.idle.play(); this.run.play(); this.run.setEffectiveWeight(0);
     this.racket = new T.Group(); const metal = new T.MeshStandardMaterial({ color: frame, roughness: .3, metalness: .5 }), grip = new T.MeshStandardMaterial({ color: '#f4f0e8', roughness: .9 });
     const hoop = new T.Mesh(new T.TorusGeometry(.135, .011, 8, 36), metal); hoop.scale.y = 1.3; hoop.position.y = .5; const shaft = (x: number) => { const m = new T.Mesh(new T.CylinderGeometry(.008, .009, .2, 6), metal); m.position.set(x, .245, 0); m.rotation.z = -x * 5.5; return m; };
     const h = new T.Mesh(new T.CylinderGeometry(.017, .019, .24, 8), grip); h.position.y = .05;
     const pts: number[] = []; for (let i = -5; i <= 5; i++) { const x = i * .022, y = Math.sqrt(Math.max(0, 1 - (x / .13) ** 2)) * .17; pts.push(x, .5 - y, 0, x, .5 + y, 0); } for (let i = -7; i <= 7; i++) { const y = i * .022, x = Math.sqrt(Math.max(0, 1 - (y / .17) ** 2)) * .13; pts.push(-x, .5 + y, 0, x, .5 + y, 0); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); this.racket.add(hoop, shaft(.035), shaft(-.035), h, new T.LineSegments(g, new T.LineBasicMaterial({ color: '#fff', transparent: true, opacity: .55 }))); this.racket.traverse(o => { o.castShadow = true; });
-  }
-  arm(side: 'Left' | 'Right', target: T.Vector3, pole: T.Vector3) {
-    const up = this.b[side + 'Arm'], fore = this.b[side + 'ForeArm'], hand = this.b[side + 'Hand'], s = up.getWorldPosition(V()), e = fore.getWorldPosition(V()), w = hand.getWorldPosition(V()), a = s.distanceTo(e), c = e.distanceTo(w), d = target.clone().sub(s), L = clamp(d.length(), .12, (a + c) * .995); d.normalize();
-    const cos = clamp((a * a + L * L - c * c) / (2 * a * L), -1, 1), out = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
-    turnTo(up, fore, s.clone().addScaledVector(d, a * cos).addScaledVector(out, a * Math.sqrt(1 - cos * cos))); turnTo(fore, hand, s.clone().addScaledVector(d, L));
-  }
-  update(dt: number, x: number, z: number, keys: Key[], side: number, t: number, twoHands: boolean, reach: T.Vector3 | null) {
-    const vx = dt > 0 ? clamp((x - this.x) / dt, -7, 7) : 0, vz = dt > 0 ? clamp((z - this.z) / dt, -7, 7) : 0; this.x = x; this.z = z;
-    this.speed += (Math.hypot(vx, vz) - this.speed) * Math.min(1, dt * 9); const going = clamp(this.speed / 3.2, 0, 1);
-    // the hips turn toward the run while the chest keeps facing the net
-    const f = this.face, want = going > .12 ? Math.atan2(vx, f * Math.max(.0, f * vz) + f * 1.1) : f > 0 ? 0 : Math.PI, home = f > 0 ? 0 : Math.PI;
-    let off = want - home; off = Math.atan2(Math.sin(off), Math.cos(off)); this.yaw += (clamp(off, -1.25, 1.25) * going - this.yaw) * Math.min(1, dt * 9);
-    this.run.setEffectiveWeight(going); this.idle.setEffectiveWeight(1 - going); this.run.timeScale = .75 + this.speed * .13;
-    // undo last frame's twist first: the clip does not rewrite bones while time stands still
-    for (const n in this.rest) this.b[n].quaternion.copy(this.rest[n]); this.mix.update(dt); for (const n of BENT) (this.rest[n] ??= new T.Quaternion()).copy(this.b[n].quaternion);
-    const p = pose(keys, t), ready = clamp(1 - going, 0, 1); this.root.position.set(x, -.05 * ready, z); this.root.rotation.set(0, home + this.yaw, 0); this.root.updateWorldMatrix(true, true);
-    const B = this.b, turn = (-this.yaw - p.twist * side * -f * -1) / 3; for (const n of ['Spine', 'Spine1', 'Spine2']) B[n].rotateY(turn); B.Spine.rotateX(.16); B.Neck.rotateY(-turn * 1.6); this.root.updateWorldMatrix(false, true);
-    const toWorld = (v: T.Vector3) => V(x + v.x * side, v.y - .04, z + v.z * f), hand = toWorld(p.hand), dir = V(p.dir.x * side, p.dir.y, p.dir.z * f).normalize();
-    if (reach) { const k = Math.max(0, 1 - Math.abs(t) / .11); if (k > 0) hand.lerp(reach.clone().addScaledVector(dir, -.5), ease(k) * .85); }
-    const main = this.hand * f > 0 ? -1 : 1, S = this.hand > 0 ? 'Right' : 'Left', O = this.hand > 0 ? 'Left' : 'Right';
-    this.arm(S, hand.clone().addScaledVector(dir, -.03), V(main * .9, -.75, -f * .35));
-    if (twoHands) this.arm(O, hand.clone().addScaledVector(dir, .1), V(-main * .9, -.7, -f * .2));
-    else { const near = Math.max(0, 1 - Math.abs(t + .62) / .2), toss = keys === SERVE ? T.MathUtils.smoothstep(t, -1, -.6) * (1 - T.MathUtils.smoothstep(t, -.3, .05)) : 0; this.arm(O, V(x - main * (.4 - near * .3), 1.12 + toss * .95, z + f * (.36 + toss * .1)), V(-main, -.6, 0)); }
-    const palm = B[S + 'Hand'].getWorldPosition(V()); this.racket.position.copy(palm).addScaledVector(dir, .02); const nrm = V(0, 0, f).addScaledVector(dir, -dir.z * f).normalize(); if (nrm.lengthSq() < .1) nrm.set(1, 0, 0); this.racket.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(dir.clone().cross(nrm), dir, nrm));
+    this.body = new Athlete(this.b, this.root, this.racket, face, hand < 0);
   }
 }
 
@@ -159,19 +112,21 @@ export async function createStage(cv: HTMLCanvasElement, small: boolean, calm: b
 
   const halo = flat(3.4, 3.4, new T.MeshBasicMaterial({ map: soft, color: '#fff', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); halo.position.y = .013; s.add(halo);
   let comp: EffectComposer | null = null, bloom: UnrealBloomPass | null = null; if (!small) { comp = new EffectComposer(r, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 })); comp.addPass(new RenderPass(s, cam)); bloom = new UnrealBloomPass(new T.Vector2(400, 300), .32, .55, .92); comp.addPass(bloom); comp.addPass(new OutputPass()); }
-  let quality = 1, W = 1, H = 1, push = 0, flown: object | null = null, side = -1, hisSide = 1, cheer = 9, bounced: object | null = null, first = true, t0 = 0; const hist: T.Vector3[] = [];
+  let quality = 1, W = 1, H = 1, push = 0, flown: object | null = null, yours: Plan = null, his: Plan = null, cheer = 9, bounced: object | null = null, first = true, t0 = 0; const hist: T.Vector3[] = [], toss = V();
   const size = (w: number, h: number) => { W = w; H = h; const d = Math.min(devicePixelRatio || 1, small ? 1.75 : 1.6) * quality; r.setPixelRatio(d); r.setSize(w, h, false); comp?.setPixelRatio(d); comp?.setSize(w, h); cam.aspect = w / h; };
   const draw: Stage['draw'] = (m, dt, slow, aim, live) => {
     t0 += dt; const f = m.f, b = f && m.phase !== 'serve' ? ballAt(f, m.t) : null, spot = f && !f.end ? m.spot() : null, mine = f?.by === 1;
-    if (f !== flown) { flown = f; hist.length = 0; if (f && spot) { if (mine) side = spot.x > m.you.x + .75 ? 1 : -1; else hisSide = spot.x > m.him.x - .1 ? 1 : -1; } }
+    const at = (p: { x: number; y: number; z: number }) => V(p.x, p.y, -p.z), yb = you.body, hb = him.body;
+    if (f !== flown) { flown = f; hist.length = 0; yours = f && mine && !(f as Flight).end && m.myBall() ? { kind: spot!.x > yb.p.x + .4 ? 'two' : 'fore', ball: at(spot!), key: f } : mine ? null : yours; if (f && !mine) his = m.hisBall() ? { kind: spot!.x > hb.p.x - .1 ? 'one' : 'fore', ball: at(spot!), key: f } : null; }
+    if (m.phase === 'serve') { yours = null; if (his?.kind !== 'serve') his = { kind: 'serve', ball: V(m.him.x, 2.6, -11.8), key: {} }; his.ball.x = m.him.x; } else if (m.phase === 'dead' && m.wait < .9) his = yours = null;
     // seconds before or after each player meets the ball
-    const tc = f ? m.t - m.contact() : -9, tYou = f && mine && spot ? Math.min(tc, .02) : m.you.swing < 1.4 ? m.you.swing : -.62, serving = m.phase === 'serve' || m.rally === 0 && mine;
-    const tHim = m.phase === 'serve' ? Math.max(-1.1, -m.wait) : f && !mine && spot ? Math.min(tc, .02) : m.him.swing < 1.6 ? m.him.swing : -.62;
-    const px = m.you.x - side * .72 * T.MathUtils.smoothstep(tYou, -.62, -.2) * (tYou < .6 ? 1 : 0), hx = m.him.x - (serving ? 0 : hisSide * .72 * T.MathUtils.smoothstep(tHim, -.62, -.2) * (tHim < .6 ? 1 : 0)), k = first ? 1 : Math.min(1, dt * 11);
-    const at = (p: { x: number; y: number; z: number }) => V(p.x, p.y, -p.z), hit = (t: number, a: boolean) => Math.abs(t) < .11 && f ? spot && (mine === a) ? at(spot) : at(f.from) : null;
-    you.update(first ? 0 : dt, T.MathUtils.lerp(you.x, px, k), T.MathUtils.lerp(you.z, -m.you.z, k), FORE, side, tYou, side > 0, hit(tYou, true));
-    him.update(first ? 0 : dt, T.MathUtils.lerp(him.x, hx, k), T.MathUtils.lerp(him.z, -m.him.z, k), serving ? SERVE : hisSide > 0 ? ONE_HAND : FORE, serving ? -1 : hisSide, tHim, false, serving ? null : hit(tHim, false));
-    if (b) ball.position.copy(at(b)); else { const u = 1.05 - m.wait, a = clamp(u / 1.05, 0, 1); ball.position.set(him.x + .28 - a * .34, u > .25 ? 1.45 + 5.4 * (u - .25) - 5.2 * (u - .25) ** 2 : 1.2, him.z + .42); } ball.position.y = Math.max(.068, ball.position.y); ball.visible = live || !!b;
+    const tc = f ? m.t - m.contact() : -9, tYou = f && mine && yours ? tc : m.you.swing, tHim = m.phase === 'serve' ? -m.wait : f && !mine && his ? tc : m.him.swing;
+    const walk = m.phase === 'dead' && m.wait < 1.3 && m.won === null, side = m.court(), home = (p: { x: number; z: number }, x: number, z: number) => walk ? V(x, 0, z) : V(p.x, 0, -p.z), step = first ? 0 : dt;
+    you.body.update({ dt: step, t: tYou, plan: yours, home: home(m.you, side * 2.4, 12.6), split: m.phase === 'serve' ? -m.wait : f && mine ? m.t : f && his ? tc : 9, look: ball.position });
+    him.body.update({ dt: step, t: tHim, plan: his, home: home(m.him, -side * 1.1, -12.3), split: f && !mine ? m.t : f && yours && mine ? tc : 9, look: ball.position });
+    if (b) ball.position.copy(at(b)); else { // the toss leaves the left hand and arrives at the strings
+      const palm = him.b.LeftHandMiddle1.getWorldPosition(V()).add(V(0, .05, .03)), t = -m.wait; if (t < -.84) toss.copy(palm); const k = clamp((t + .84) / .84, 0, 1), up = (his!.ball.y - toss.y + 4.9 * .84 * .84) / .84; ball.position.copy(toss).lerp(his!.ball, k); if (t >= -.84) ball.position.y = toss.y + up * k * .84 - 4.9 * (k * .84) ** 2; }
+    ball.position.y = Math.max(.068, ball.position.y); ball.visible = live || !!b;
     blob.position.x = ball.position.x; blob.position.z = ball.position.z; blob.scale.setScalar(clamp(1 - ball.position.y * .14, .4, 1)); blob.visible = ball.visible;
     if (b && dt > 0) { hist.unshift(ball.position.clone()); if (hist.length > N) hist.pop(); } const c = f?.by === 0 ? [1, .8, .2] : [.9, .95, 1];
     for (let i = 0; i < N; i++) { const p = hist[Math.min(i, hist.length - 1)] ?? ball.position, q = hist[Math.min(i + 1, hist.length - 1)] ?? p, d = v1.copy(p).sub(q), n = d.cross(v2.copy(cam.position).sub(p)).normalize().multiplyScalar(.062 * (1 - i / N)); tpos.set([p.x + n.x, p.y + n.y, p.z + n.z, p.x - n.x, p.y - n.y, p.z - n.z], i * 6); const a = hist.length > 2 ? .42 * (1 - i / N) ** 1.5 : 0; tcol.set([...c, a, ...c, a], i * 8); } tg.attributes.position.needsUpdate = tg.attributes.color.needsUpdate = true;
@@ -179,11 +134,13 @@ export async function createStage(cv: HTMLCanvasElement, small: boolean, calm: b
     for (let j = 0; j < D; j++) if (dp[j * 3 + 1] > -1) { dv[j].y -= 3.2 * dt; dp[j * 3] += dv[j].x * dt; dp[j * 3 + 1] += dv[j].y * dt; dp[j * 3 + 2] += dv[j].z * dt; if (dp[j * 3 + 1] < 0) dp[j * 3 + 1] = -9; } dg.attributes.position.needsUpdate = true;
     marks.count = Math.min(60, m.marks.length); for (let i = 0; i < marks.count; i++) { const q = m.marks[m.marks.length - marks.count + i]; o.position.set(q.x, .011, -q.z); o.rotation.set(-Math.PI / 2, 0, 0); o.scale.set(1, 1.6, 1); o.updateMatrix(); marks.setMatrixAt(i, o.matrix); } o.rotation.set(0, 0, 0); o.scale.setScalar(1); marks.instanceMatrix.needsUpdate = true;
     const out = Math.abs(m.aim) > HALF, left = live && m.deciding() ? (m.contact() - m.t) / .4 : 0; ring.visible = live; ring.position.x = m.aim; (ring.material as T.MeshBasicMaterial).color.set(out ? '#ff2b1c' : '#ffd43d'); timer.visible = left > 0; timer.position.x = m.aim; timer.scale.setScalar(1 + left * 2.6); if (live) aim = m.aim; zone.forEach((z, i) => { const on = aim === null || Math.sign(aim) === (i ? 1 : -1); (z.material as T.MeshBasicMaterial).opacity = live ? slow * (on ? .3 : 0) : 0; });
-    halo.position.x = him.x; halo.position.z = him.z; (halo.material as T.MeshBasicMaterial).opacity = live ? slow * .75 : 0; r.toneMappingExposure = 1.02 - slow * .16;
+    halo.position.x = him.body.p.x; halo.position.z = him.body.p.z; (halo.material as T.MeshBasicMaterial).opacity = live ? slow * .75 : 0; r.toneMappingExposure = 1.02 - slow * .16;
     if (cheer < 1.6) { cheer += dt; seat(cheer < 1.6 ? cheer + .01 : 0); }
     // a calm broadcast view that drops in behind your shoulder when time slows
-    push += ((calm ? 0 : slow) - push) * (first ? 1 : Math.min(1, dt * 7 + .02)); const tall = W / H < .85, e = ease(clamp(push, 0, 1)); cam.fov = tall ? 50 - e * 14 : 32 - e * 8.5; const cy = tall ? 8 : 6, cz = tall ? 23 : 23.5;
-    v1.set(m.you.x * T.MathUtils.lerp(.35, .55, e) + (live ? 0 : Math.sin(t0 * .15) * .8), T.MathUtils.lerp(cy, tall ? 5.6 : 4.2, e), T.MathUtils.lerp(cz, tall ? 22.5 : 20.5, e)); v2.set(m.you.x * T.MathUtils.lerp(.22, .3, e) + m.him.x * .06 * (1 + e * 3), T.MathUtils.lerp(.4, .7, e), tall ? -1.5 : T.MathUtils.lerp(-2.6, 1, e));
+    push += ((calm ? 0 : slow) - push) * (first ? 1 : Math.min(1, dt * 7 + .02)); const tall = W / H < .85, e = ease(clamp(push, 0, 1)); cam.fov = tall ? 50 - e * 13 : 32 - e * 10;
+    // stand behind the player and tilt so his feet stay just above the control bar, with the far player always in view
+    const yx = clamp(you.body.p.x, -5.5, 5.5), yz = clamp(you.body.p.z, 10.5, 15), high = T.MathUtils.lerp(tall ? 8 : 6, tall ? 5.8 : 4.2, e), behind = tall ? 9.8 : 11.6, cx = yx * T.MathUtils.lerp(tall ? .6 : .35, tall ? .8 : .55, e) + (live ? 0 : Math.sin(t0 * .15) * .8);
+    v1.set(cx, high, yz + behind); const down = Math.atan(high / behind) - Math.atan((tall ? .66 : .7) * Math.tan(cam.fov * Math.PI / 360)); v2.set(yx * T.MathUtils.lerp(tall ? .42 : .22, tall ? .5 : .3, e) + him.body.p.x * .06 * (1 + e * 3), high - Math.tan(down) * 16, v1.z - 16);
     const j = first ? 1 : Math.min(1, dt * 5 + .015); cam.position.lerp(v1, j); look.lerp(v2, j); cam.lookAt(look); cam.updateProjectionMatrix(); first = false;
     comp ? comp.render() : r.render(s, cam);
   };

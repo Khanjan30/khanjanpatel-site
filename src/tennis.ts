@@ -22,7 +22,7 @@ export class Match {
   habit = 0; // where he expects your next ball, from where you keep hitting it
   goal = { you: 0, him: 0 }; won: 0 | 1 | null = null; private replied = false; private guess = 0;
   constructor(public level = 1, private rnd: () => number = Math.random) { this.ready(); }
-  private ready() { const s = (this.pts[0] + this.pts[1]) % 2 ? 1 : -1; this.phase = 'serve'; this.wait = 1.3; this.f = null; this.rally = 0; this.him.x = -s * 1.1; this.him.z = 12.4; this.you.x = s * 2.4; this.you.z = -12.6; this.goal.you = this.you.x; this.goal.him = this.him.x; }
+  private ready() { const s = (this.pts[0] + this.pts[1]) % 2 ? 1 : -1; this.phase = 'serve'; this.wait = 1.6; this.f = null; this.rally = 0; this.him.x = -s * 1.1; this.him.z = 12.4; this.you.x = s * 2.4; this.you.z = -12.6; this.goal.you = this.you.x; this.goal.him = this.him.x; }
   /** 15, 30, 40, Ad, as it is called out loud */
   score(): [string, string] { const [a, b] = this.pts, n = ['0', '15', '30', '40']; if (this.won !== null) return this.won ? ['', 'Game'] : ['Game', '']; if (a >= 3 && b >= 3) return a === b ? ['40', '40'] : a > b ? ['Ad', '40'] : ['40', 'Ad']; return [n[Math.min(3, a)], n[Math.min(3, b)]]; }
   contact() { return this.f ? this.f.t1 + this.f.t2 : 0; }
@@ -31,11 +31,17 @@ export class Match {
     const g = mix(9.8, 13, spin), depth = by ? -1 : 1, t2 = Math.sqrt(2 * 11 * h) / 11 * 1.05;
     if (end === 'net') { bz = 0; }
     const vy = (g * t1 * t1 / 2 - from.y + (end === 'net' ? .45 : 0)) / t1;
-    const carry = weak ? .5 : .62, vx = end === 'net' ? 0 : (bx - from.x) / t1 * carry, vz = end === 'net' ? -depth * .8 : Math.abs(bz - from.z) / t1 * depth * (weak ? .32 : carry * .8);
+    const carry = weak ? .5 : .62, vx = end === 'net' ? 0 : (bx - from.x) / t1 * (by ? carry : .42), vz = end === 'net' ? -depth * .8 : Math.abs(bz - from.z) / t1 * depth * (weak ? .32 : by ? carry * .62 : .36);
     this.f = { from, by, bx, bz, vy, g, t1, h, vx, vz, t2, spin, end, weak }; this.t = 0; this.replied = false;
   }
   /** The side a good player would hit to: away from where he is leaning. If he is balanced, his backhand. */
   open(): -1 | 1 { return this.him.x > .35 ? -1 : 1; }
+  private pace() { return 4.1 + this.level * .05 + (this.rally < 3 ? 1.9 : this.rally < 5 ? .95 : 0); }
+  /** For drawing only: will he get to the ball that is in the air now? */
+  hisBall() { return !!this.f && !this.f.end && this.f.by === 0 && Math.abs(this.spot()!.x - this.him.x) - Math.max(0, this.contact() - Math.max(this.t, .2)) * this.pace() < 1.25; }
+  myBall() { return !!this.f && !this.f.end && this.f.by === 1 && Math.abs(this.spot()!.x - this.you.x) - Math.max(0, this.contact() - this.t) * RUN < REACH; }
+  /** Which side the next serve comes from: 1 or -1. */
+  court() { return (this.pts[0] + this.pts[1]) % 2 ? 1 : -1; }
   canReach() { return !!this.f && Math.abs(this.spot()!.x - this.you.x) < REACH; }
   /** True while the ball is nearly on you. The page slows time down here, on every shot you can reach. */
   deciding() { const f = this.f; return this.phase === 'rally' && !!f && f.by === 1 && !f.end && this.t > this.contact() - .4 && this.t < this.contact() && Math.abs(this.spot()!.x - this.you.x) - (this.contact() - this.t) * RUN < REACH + .3; }
@@ -43,7 +49,7 @@ export class Match {
     const f = this.f!, b = this.spot()!, aim = clamp(this.aim, -5, 5), stretch = Math.abs(b.x - this.you.x) / REACH, x = aim + (this.rnd() - .5) * 2 * (.12 + Math.min(1.1, this.shake * .11) + stretch * .3), bad = Math.abs(x) > HALF + .07;
     const spin = f.weak || Math.abs(x - this.him.x) > 3.9 ? .12 : Math.abs(aim) < 1.3 ? .4 : .92; this.good = Math.sign(aim) === this.open() && Math.abs(aim) > 1.2; this.lastAim = aim; this.hits++; if (this.good) this.reads++;
     this.rally++; this.best = Math.max(this.best, this.rally);
-    this.launch(0, { x: b.x, y: Math.max(.6, b.y), z: b.z }, x, mix(9.2, 10.1, spin), mix(.74, 1.02, spin) * (b.z > -10 ? .8 : 1), mix(.85, 1.75, spin), spin, bad ? 'out' : '');
+    this.launch(0, { x: b.x, y: Math.max(.6, b.y), z: b.z }, x, mix(9.2, 10.1, spin), mix(.74, 1.02, spin) * (b.z > -10 ? .8 : 1), mix(.85, 1.45, spin), spin, bad ? 'out' : '');
     this.you.swing = 0; this.event = 'hit'; this.say = ''; this.goal.you = clamp(b.x * .15, -1, 1);
     const c = this.spot()!; this.guess = clamp(1 - Math.abs(c.x - this.him.x) / 4.2, 0, 1); this.habit = this.habit * .62 + clamp(aim / 3.4, -1, 1) * .38; this.goal.him = c.x;
     const bh = c.x > this.him.x + .15; if (!bad) { this.marks.push({ x, z: this.f!.bz, by: 0, bh }); if (bh) this.toBh++; }
@@ -82,7 +88,7 @@ export class Match {
       if (this.t < this.contact() - .4) { const e = Math.sign(this.aim); this.shown = Math.abs(this.aim) > 1.5 ? e * Math.max(0, this.shown * e) + e * dt : 0; if (Math.abs(this.shown) > .22) { if (!this.saw) { this.saw = true; this.sold = this.rnd() < .85 - this.level * .08; } if (this.sold) this.goal.him = e * 2; } }
       else if (this.feint) { this.feint = false; this.goal.him *= -1; }
       go(this.you, this.goal.you, RUN); go(this.him, this.goal.him, 3.1); this.you.z += clamp((this.spot()!.z - .5) - this.you.z, -4.5 * dt, 4.5 * dt); this.him.z += clamp(12.4 - this.him.z, -2 * dt, 2 * dt); }
-    else { go(this.you, this.goal.you, 2.3); this.you.z += clamp(-12.6 - this.you.z, -4 * dt, 4 * dt); if (this.t > .2) go(this.him, this.goal.him, 4.85 + this.level * .05 + (this.rally < 3 ? 2.6 : this.rally < 5 ? 1.3 : 0)); this.him.z += clamp((this.spot()!.z + .4) - this.him.z, -3.5 * dt, 3.5 * dt); }
+    else { go(this.you, this.goal.you, 2.3); this.you.z += clamp(-12.6 - this.you.z, -4 * dt, 4 * dt); if (this.t > .2) go(this.him, this.goal.him, this.pace()); this.him.z += clamp((this.spot()!.z + .4) - this.him.z, -3.5 * dt, 3.5 * dt); }
     if (was < f.t1 && this.t >= f.t1) {
       if (f.end === 'net') return this.point(mine ? 0 : 1, mine ? 'He nets it.' : 'Into the net.');
       if (f.end === 'out') { this.event = 'bounce'; return this.point(mine ? 0 : 1, mine ? 'Out. Your point.' : 'Just wide.'); }
