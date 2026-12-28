@@ -14,7 +14,7 @@ export default function Tennis() {
   const play = (lv: number) => {
     match.current = new Match(lv); reset.current(); setLevel(lv); setScore(['0', '0']); setMsg(''); setTip(''); away.current = false; go('play');
     try { audio.current ??= new AudioContext(); void audio.current.resume(); } catch { /* fine without sound */ }
-    focus(); const r = box.current!.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) scrollBy({ top: r.top - Math.max(60, (innerHeight - r.height) / 2), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    focus(); const r = box.current!.getBoundingClientRect(), bar = document.querySelector<HTMLElement>('.bar')?.offsetHeight ?? 0; if (r.top < bar - 2 || r.bottom > innerHeight + 2) scrollBy({ top: r.top - Math.max(bar, (innerHeight - r.height) / 2), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   };
 
   useEffect(() => {
