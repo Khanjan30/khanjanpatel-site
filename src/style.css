@@ -92,6 +92,7 @@ p{margin:0;max-width:56ch;text-wrap:pretty}
 .score .n{font-size:clamp(72px,8.4vw,116px);white-space:nowrap;line-height:.9;letter-spacing:-.04em}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:5px;margin-bottom:14px}
 .days i{font-style:normal;font-size:14px;font-weight:500;display:grid;place-items:center;aspect-ratio:1;border:1.5px solid var(--ink);border-radius:5px}
+.days i.tie{border-style:dashed}
 .days i.won{background:var(--peak);border-color:var(--peak);color:#fff}
 .five .go{margin-top:20px}.score .n{color:var(--peak)}
 

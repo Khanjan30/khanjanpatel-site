@@ -78,7 +78,7 @@ function Hero({ grid }: { grid: Grid }) {
 }
 
 function Chart({ grid }: { grid: Grid }) {
-  const { actual, mine, operator, date, record } = grid, r = record[record.length - 1], gap = Math.abs(r.mine - r.operator).toFixed(1);
+  const { actual, mine, operator, date, record } = grid, r = record[record.length - 1], gap = Math.abs(Number(r.mine.toFixed(1)) - Number(r.operator.toFixed(1))).toFixed(1);
   const box = useRef<SVGSVGElement>(null), [[W, H], size] = useState([1000, 380]);
   useEffect(() => { const ro = new ResizeObserver(() => box.current && size([box.current.clientWidth, box.current.clientHeight])); ro.observe(box.current!); return () => ro.disconnect(); }, []);
   const all = [...actual, ...mine, ...operator], a = Math.min(...all), b = Math.max(...all);
@@ -93,7 +93,7 @@ function Chart({ grid }: { grid: Grid }) {
         <path d={line(mine, x, y)} fill="none" stroke="#d63518" strokeWidth="4" strokeLinejoin="round" />
         {[[0, 'Midnight', 'start'], [6, '6 AM', 'middle'], [12, 'Noon', 'middle'], [17, '5 PM', 'middle'], [23, '11 PM', 'end']].map(([i, t, an]) => <text key={t} x={x(+i)} y={H - 4} textAnchor={an as 'start'}>{t}</text>)}
       </svg>
-      <figcaption className="cap">{r.mine === r.operator ? 'A tie.' : `${r.mine < r.operator ? 'My forecast' : 'The operator’s forecast'} was closer, by ${gap} percentage points.`} Both forecasts were made the day before. New results every morning.</figcaption>
+      <figcaption className="cap">{tie(r.mine, r.operator) ? 'A tie.' : `${beat(r.mine, r.operator) ? 'My forecast' : 'The operator’s forecast'} was closer, by ${gap} percentage points.`} Both forecasts were made the day before. New results every morning.</figcaption>
     </figure>
   );
 }
@@ -175,13 +175,16 @@ function Nav({ go, here }: { go: Go; here: Page }) {
   );
 }
 
+// same rule as Grid Pulse: misses are compared as shown, to one decimal, so equal numbers are a tie and not a win
+const beat = (mine: number, operator: number) => Number(mine.toFixed(1)) < Number(operator.toFixed(1)), tie = (a: number, b: number) => a.toFixed(1) === b.toFixed(1);
+
 function Home({ go }: { go: Go }) {
   useSettle(); const grid = useGrid(), { record } = grid, days = record.slice(-28);
   const [copied, setCopied] = useState('Copy email');
   useEffect(() => { // a link to one section, like /#projects, opens at that section
     const to = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (to) requestAnimationFrame(() => to.scrollIntoView({ behavior: 'instant' }));
   }, []);
-  const city = record.filter(r => r.cityMine < r.cityOperator).length, won = record.filter(r => r.mine < r.operator).length, avg = (k: 'mine' | 'operator') => (record.reduce((s, r) => s + r[k], 0) / record.length).toFixed(1);
+  const city = record.filter(r => beat(r.cityMine, r.cityOperator)).length, won = record.filter(r => beat(r.mine, r.operator)).length, ties = record.filter(r => tie(r.mine, r.operator)).length, avg = (k: 'mine' | 'operator') => (record.reduce((s, r) => s + r[k], 0) / record.length).toFixed(1);
   const mail = 'khanjanp3003@gmail.com';
   return (<>
     <Nav go={go} here="home" />
@@ -208,9 +211,9 @@ function Home({ go }: { go: Go }) {
         <p className="big">I wanted to understand New York’s grid, so I tried to predict it. Grid Pulse forecasts every hour of tomorrow, and I score it in public against the operator who runs the grid.</p>
         <div className="pulse"><Chart grid={grid} />
         <div className="score">
-          <div><div className="n">{won} of {record.length}</div><p className="big">days since December 1, Grid Pulse came closer than the operator did.</p></div>
-          <div><div className="days" role="img" aria-label={`The last ${days.length} days. My forecast was closer on ${days.filter(r => r.mine < r.operator).length}.`}>{days.map(r => <i key={r.date} className={r.mine < r.operator ? 'won' : ''}>{+r.date.slice(8)}</i>)}</div>
-            <p>Solid days are wins. Statewide, its average hourly miss is {avg('mine')}%, against {avg('operator')}% for the operator. New York City on its own is a closer fight: {city} wins in {record.length}.</p>
+          <div><div className="n">{won} of {record.length}</div><p className="big">days since December 1, Grid Pulse came closer than the operator did{ties ? `, with ${ties} tied` : ''}.</p></div>
+          <div><div className="days" role="img" aria-label={`The last ${days.length} days. My forecast was closer on ${days.filter(r => beat(r.mine, r.operator)).length}.`}>{days.map(r => <i key={r.date} className={beat(r.mine, r.operator) ? 'won' : tie(r.mine, r.operator) ? 'tie' : ''}>{+r.date.slice(8)}</i>)}</div>
+            <p>Solid days are wins{ties ? ', dashed days are ties' : ''}. Statewide, its average hourly miss is {avg('mine')}%, against {avg('operator')}% for the operator. New York City on its own is a closer fight: {city} wins in {record.length}.</p>
             <a className="go" href="https://gridpulseny.vercel.app/">Open Grid Pulse</a></div>
         </div></div>
       </div></section>
