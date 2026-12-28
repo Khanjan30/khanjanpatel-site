@@ -52,7 +52,7 @@ function Hero({ grid }: { grid: Grid }) {
       <City hour={sky} load={(at(actual, h) - lo) / (hi - lo)} lights={k} />
       <div className="wrap copy w-full">
         <h1>Give me a problem I’ve never seen.</h1>
-        <p className="big">I’m Khanjan Patel, an MBA candidate at Cornell Tech. I do my best work on problems that are new to me. So far, that’s meant a company’s sales data, a solar park in India and New York’s power grid.</p>
+        <p className="big">I’m Khanjan Patel, an MBA candidate at Cornell Tech. A new field doesn’t slow me down. I’ve gone from a company’s sales data, to a solar park in India, to New York’s power grid.</p>
       </div>
       <div className="dial"><div className="wrap">
         <div className="row">
@@ -164,6 +164,17 @@ const QUESTIONS = [
   { topic: 'Affordability', ask: 'Who checks a bill nobody sees?', found: 'Many renters pay for energy through their landlord. In our test, 42 of 70 paid over 10% more than a similar home.', to: '#projects', see: 'See Kilowatch' },
 ];
 
+// The same menu on every page. On the main page the links scroll; elsewhere they go back to that section.
+function Nav({ go, here }: { go: Go; here: Page }) {
+  const to = (hash: string) => here === 'home' ? { href: hash } : { href: `/${hash}`, onClick: (e: MouseEvent) => go(e, 'home', hash) };
+  return (
+    <nav className="bar" aria-label="Main"><div className="wrap">
+      <a className="me" {...(here === 'home' ? { href: '#top' } : { href: '/', onClick: (e: MouseEvent) => go(e, 'home', '#top') })}>Khanjan Patel</a>
+      <a className="path" {...to('#morning')}>Experience</a><a className="path" href="/learning" aria-current={here === 'learning' ? 'page' : undefined} onClick={e => go(e, 'learning')}>Learning</a><a {...to('#projects')}>Projects</a><a className="path" {...to('#skills')}>Skills</a><a {...to('#contact')}>Contact</a>
+    </div></nav>
+  );
+}
+
 function Home({ go }: { go: Go }) {
   useSettle(); const grid = useGrid(), { record } = grid, days = record.slice(-28);
   const [copied, setCopied] = useState('Copy email');
@@ -173,9 +184,7 @@ function Home({ go }: { go: Go }) {
   const city = record.filter(r => r.cityMine < r.cityOperator).length, won = record.filter(r => r.mine < r.operator).length, avg = (k: 'mine' | 'operator') => (record.reduce((s, r) => s + r[k], 0) / record.length).toFixed(1);
   const mail = 'khanjanp3003@gmail.com';
   return (<>
-    <nav className="bar" aria-label="Main"><div className="wrap">
-      <a className="me" href="#top">Khanjan Patel</a><a className="path" href="#morning">Experience</a><a className="path" href="/learning" onClick={e => go(e, 'learning')}>Learning</a><a href="#projects">Projects</a><a className="path" href="#skills">Skills</a><a href="#contact">Contact</a>
-    </div></nav>
+    <Nav go={go} here="home" />
     <main>
       <Hero grid={grid} />
       <section className="hour morning" id="morning"><div className="wrap">
@@ -239,7 +248,7 @@ function Home({ go }: { go: Go }) {
       </div></section>
       <section className="hour midnight" id="contact"><div className="wrap">
         <h2>So, what are you stuck on?</h2>
-        <p className="big">If it’s new to me, even better. I’m open to part-time work now and full-time roles from May 2027, in energy, data, product and strategy.</p>
+        <p className="big">New to me or not, I’d like to hear about it. I’m open to part-time work now and full-time roles from May 2027, in energy, data, product and strategy.</p>
         <div className="reach"><a className="go" href={`mailto:${mail}`}>{mail}</a><button type="button" className="go alt" onClick={() => navigator.clipboard.writeText(mail).then(() => setCopied('Email copied'), () => setCopied('Select the address to copy'))}>{copied}</button><a className="go alt" href="https://www.linkedin.com/in/khanjan-patel30/">LinkedIn</a></div>
         <footer><span>Khanjan Patel, New York City</span><span>Demand data: New York Independent System Operator. Window lights are illustrative.</span></footer>
       </div></section>
@@ -249,9 +258,7 @@ function Home({ go }: { go: Go }) {
 
 function Learning({ go }: { go: Go }) {
   return (<>
-    <nav className="bar" aria-label="Main"><div className="wrap">
-      <a className="me" href="/" onClick={e => go(e, 'home')}>Khanjan Patel</a><a href="/#projects" onClick={e => go(e, 'home', '#projects')}>Projects</a><a href="/#contact" onClick={e => go(e, 'home', '#contact')}>Contact</a>
-    </div></nav>
+    <Nav go={go} here="learning" />
     <main><section className="hour afternoon learn" id="questions"><div className="wrap">
       <h1>What I’m still figuring out.</h1>
       <p className="big">Energy and climate keep handing me new questions. Here are four, and how far I’ve got.</p>

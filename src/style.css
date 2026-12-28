@@ -215,3 +215,4 @@ footer{font-size:calc(13.5*var(--u));margin-top:calc(56*var(--u))}
 .next{margin-top:30px;max-width:none}.next a{font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .learn{min-height:calc(100svh - 52px);padding-top:calc(52px + clamp(40px,3.5vw,64px))}.learn h1{font-size:clamp(38px,5vw,64px);max-width:none}.learn .big{margin-top:18px}
 @media (min-width:821px) and (min-height:540px){.next{font-size:calc(16*var(--u));margin-top:calc(30*var(--u))}.learn{min-height:100svh;padding-top:calc(var(--bar) + 30*var(--u))}.learn h1{font-size:calc(63*var(--u))}.learn .big{margin-top:calc(14*var(--u))}}
+.bar a[aria-current=page]{color:var(--noon)}
