@@ -177,7 +177,7 @@ export default function App() {
           <div><div className="n">{won} of {record.length}</div><p className="big">days since December 1, Grid Pulse came closer than the operator did.</p></div>
           <div><div className="days" role="img" aria-label={`The last ${days.length} days. My forecast was closer on ${days.filter(r => r.mine < r.operator).length}.`}>{days.map(r => <i key={r.date} className={r.mine < r.operator ? 'won' : ''}>{+r.date.slice(8)}</i>)}</div>
             <p>Solid days are wins. Statewide, its average hourly miss is {avg('mine')}%, against {avg('operator')}% for the operator. New York City on its own is a closer fight: {city} wins in {record.length}.</p>
-            <a className="go" href="https://grid-pulse-five.vercel.app/">Open Grid Pulse</a></div>
+            <a className="go" href="https://gridpulseny.vercel.app/">Open Grid Pulse</a></div>
         </div></div>
       </div></section>
       <section className="hour seven" id="resilus"><div className="wrap">
