@@ -10,17 +10,13 @@ export const school: Project[] = [
     what: 'For New Yorkers who pay their landlord a flat energy fee and never see a bill. Kilowatch compares the fee with similar homes and drafts a letter to the landlord.',
     did: 'On a team of four, I ran interviews and industry research, and presented our experiments. We set a pass mark for each test before running it.',
     result: '42 of 70 renters paid over 10% more than a similar home. Of 21 offered a letter, 13 sent it. Whether landlords lower the fee is still open.' },
-  { name: 'Project Helios', status: 'Finance', line: 'Does a home solar project pay for itself over 30 years?',
-    what: 'A Cornell Tech finance case on whether a homeowner should invest in rooftop solar.',
-    did: 'With four classmates, I modeled 30 years of cash flow: panel output, electricity prices, tax credits and replacement costs.',
-    result: 'The main lesson: policy can matter as much as sunshine. A change in how the utility pays for extra power could change the answer.' },
-];
-
-export const client: Project[] = [
   { name: 'TableSplit', status: 'Concept', line: 'Why is splitting a bill still awkward?',
     what: 'An app concept that lets friends split a restaurant or bar bill from their phones.',
     did: 'I interviewed people who split bills often, then redesigned the idea around what got in their way.',
     result: 'The design moved from scanning a code to sharing by text message, because it takes fewer steps.' },
+];
+
+export const client: Project[] = [
   { name: 'Shivaay Luxury Living', status: 'Consulting', line: 'Which clients and pieces drive a luxury showroom?',
     what: 'Sales analytics for a high-end furniture showroom, where clients take their time before they buy.',
     did: 'I combined scattered sales records into one model and built dashboards that follow each lead to the sale.',
