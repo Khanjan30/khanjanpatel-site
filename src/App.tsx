@@ -249,7 +249,7 @@ function Home({ go }: { go: Go }) {
       <section className="hour midnight" id="contact"><div className="wrap">
         <h2>So, what are you stuck on?</h2>
         <p className="big">New to me or not, I’d like to hear about it. I’m open to part-time work now and full-time roles from May 2027, in energy, data, product and strategy.</p>
-        <div className="reach"><a className="go" href={`mailto:${mail}`}>{mail}</a><button type="button" className="go alt" onClick={() => navigator.clipboard.writeText(mail).then(() => setCopied('Email copied'), () => setCopied('Select the address to copy'))}>{copied}</button><a className="go alt" href="https://www.linkedin.com/in/khanjan-patel30/">LinkedIn</a></div>
+        <div className="reach"><a className="go" href={`mailto:${mail}`}>{mail}</a><button type="button" className="go alt" onClick={() => navigator.clipboard.writeText(mail).then(() => setCopied('Email copied'), () => setCopied('Select the address to copy'))}>{copied}</button><a className="go alt" href="https://www.linkedin.com/in/khanjan-patel30/">LinkedIn</a><a className="go alt" href="https://github.com/Khanjan30">GitHub</a></div>
         <footer><span>Khanjan Patel, New York City</span><span>Demand data: New York Independent System Operator. Window lights are illustrative.</span></footer>
       </div></section>
     </main>
