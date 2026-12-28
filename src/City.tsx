@@ -42,8 +42,8 @@ export default function City({ hour, load }: { hour: number; load: number }) {
     // on phones the sun and moon stay below the text
     const sy = phone ? base - room + 20 + (1 - low) * room * .45 : base - 30 - low * (base * .62);
     g.fillStyle = up ? (day > .85 || day < .1 ? '#ffe9a8' : '#fff6cf') : '#f3ead9';
-    g.beginPath(); g.arc(sx, sy, up ? 44 * u + 10 : 20 * u + 6, 0, 7); g.fill();
-    if (!up) { g.fillStyle = css(top); g.beginPath(); g.arc(sx + 11 * u + 3, sy - 6, 18 * u + 5, 0, 7); g.fill(); }
+    g.save(); if (!up) { g.beginPath(); g.rect(sx - 200, sy - 200, 400, 400); g.arc(sx + 11 * u + 3, sy - 6, 18 * u + 5, 0, 7); g.clip('evenodd'); } // cut the crescent out, so the sky shows through
+    g.beginPath(); g.arc(sx, sy, up ? 44 * u + 10 : 20 * u + 6, 0, 7); g.fill(); g.restore();
     // far row
     g.fillStyle = css(far);
     for (let x = -10, i = 0; x < W; i++) { const w = (26 + rnd(i + 3) * 46) * u, h = cap(x, T * (.24 + rnd(i + 40) * .36)); g.fillRect(x, base - h, w + 1, h); x += w; }
