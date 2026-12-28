@@ -45,8 +45,8 @@ function Hero({ grid }: { grid: Grid }) {
     <header id="top" className={`hero ${isDark(sky) ? 'dark' : ''}`}>
       <City hour={sky} load={(at(actual, h) - lo) / (hi - lo)} />
       <div className="wrap copy w-full">
-        <h1>Most days go to plan. I build for the ones that don’t.</h1>
-        <p className="big">I’m Khanjan Patel, a Cornell Tech MBA candidate with a background in data. I forecast New York’s electricity demand, and I’m building a startup for disaster readiness.</p>
+        <h1>I get curious.<br />Then I get involved.</h1>
+        <p className="big">I’m Khanjan Patel. Data analyst, tennis player, DJ, and now an MBA candidate at Cornell Tech. Four months at a solar park in the desert pulled me into energy, climate and resilience, and I’m learning all three by building.</p>
       </div>
       <div className="dial"><div className="wrap">
         <div className="row">
@@ -130,6 +130,14 @@ function Storm() {
   );
 }
 
+// What he is learning, by theme. Each one links to the place on the page where he is testing it.
+const QUESTIONS = [
+  { topic: 'Energy', ask: 'Can you see tomorrow’s demand coming?', found: 'Mostly. Weather and routine shape the day. When routine breaks, so does the forecast: Christmas Eve was among my worst days.', to: '#peak', see: 'See Grid Pulse' },
+  { topic: 'Sustainability', ask: 'Why does clean power go to waste?', found: 'A solar farm can be finished in two years. The power lines it needs can take three or more, so some of that power has nowhere to go.', to: '#midday', see: 'Where I saw it' },
+  { topic: 'Climate and resilience', ask: 'What should a building fix before the next storm?', found: 'Often something small. If the electrical room is in the basement, one flood can shut every floor above it.', to: '#resilus', see: 'See Resilus' },
+  { topic: 'Affordability', ask: 'Who checks a bill nobody sees?', found: 'Many renters pay for energy through their landlord. In our test, 42 of 70 paid over 10% more than a similar home.', to: '#projects', see: 'See Kilowatch' },
+];
+
 export default function App() {
   useSettle(); const grid = useGrid(), { record } = grid, days = record.slice(-28);
   const [copied, setCopied] = useState('Copy email');
@@ -137,13 +145,13 @@ export default function App() {
   const mail = 'khanjanp3003@gmail.com';
   return (<>
     <nav className="bar" aria-label="Main"><div className="wrap">
-      <a className="me" href="#top">Khanjan Patel</a><a className="path" href="#morning">Experience</a><a href="#projects">Projects</a><a href="#contact">Contact</a>
+      <a className="me" href="#top">Khanjan Patel</a><a className="path" href="#morning">Experience</a><a className="path" href="#questions">Learning</a><a href="#projects">Projects</a><a href="#contact">Contact</a>
     </div></nav>
     <main>
       <Hero grid={grid} />
       <section className="hour morning" id="morning"><div className="wrap">
         <div className="two">
-          <div><h2>10% of customers brought in 87% of the revenue.</h2><p className="big">At C1 (formerly ConvergeOne), that risk was hard to see. Sales, finance, marketing and operations each worked from different numbers, so I built one model for all of them.</p></div>
+          <div><h2>10% of customers brought in 77% of the revenue.</h2><p className="big">At C1 (formerly ConvergeOne), that risk was hard to see. Sales, finance, marketing and operations each worked from different numbers, so I built one model for all of them.</p></div>
           <div><div className="hundred" role="img" aria-label="One hundred dots, ten of them highlighted">{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < 10 ? 'on' : ''} />)}</div><p className="cap">Each dot is 1% of customers. The red ones carried most of the company.</p></div>
         </div>
         <ul className="facts">
@@ -153,17 +161,22 @@ export default function App() {
         </ul>
       </div></section>
       <section className="hour midday" id="midday"><div className="wrap">
-        <h2>Power is only useful where and when it’s needed.</h2>
-        <p className="big">I learned that at Khavda, in the salt desert of western India, on a site being built to become the world’s largest renewable energy park. I spent four months there in 2026, shadowing the solar, wind, battery, planning and operations teams.</p>
-        <p className="big" style={{ marginTop: 16 }}>Solar stops at sunset. Demand doesn’t. Batteries carry power into the night, and without transmission lines none of it leaves the desert.</p>
+        <h2>Four months in the desert changed my direction.</h2>
+        <p className="big">Khavda, in western India, is being built to become the largest renewable energy park in the world, on land about five times the size of Paris. In 2026 I spent four months there with the people who plan it, build it and run it.</p>
+        <p className="big" style={{ marginTop: 16 }}>I arrived thinking the hard part was making clean power. The hard part is what comes next: saving the midday sun for the evening, and building enough lines to carry it to people. That’s when energy became the field I want to work in.</p>
       </div><Field /></section>
+      <section className="hour afternoon" id="questions"><div className="wrap">
+        <h2>Questions I keep coming back to.</h2>
+        <p className="big">I learn a field by testing my own ideas in it. This is where each question stands today.</p>
+        <ul className="qs">{QUESTIONS.map(q => <li key={q.topic}><span className="topic">{q.topic}</span><h3>{q.ask}</h3><p>{q.found} <a href={q.to}>{q.see}</a></p></li>)}</ul>
+      </div></section>
       <section className="hour afternoon" id="projects"><div className="wrap">
         <h2>Problems I’ve worked on.</h2>
         <div className="work"><div><h3 className="sub">Now</h3><List items={recent} /></div><div><h3 className="sub">Earlier</h3><List items={earlier} small /></div></div>
       </div></section>
       <section className="hour five" id="peak"><div className="wrap">
-        <h2>Every day, I try to beat the grid operator’s forecast.</h2>
-        <p className="big">Grid Pulse predicts how much electricity New York State will need in each hour of tomorrow. Every forecast is saved in public the day before, then scored against what happened.</p>
+        <h2>Can one person forecast a whole state?</h2>
+        <p className="big">Grid Pulse began as a way to learn how New York’s grid behaves. Now it predicts demand for every hour of tomorrow, and I keep score in public against the grid operator. Next question: who could put it to use?</p>
         <div className="pulse"><Chart grid={grid} />
         <div className="score">
           <div><div className="n">{won} of {record.length}</div><p className="big">days since December 1, Grid Pulse came closer than the operator did.</p></div>
@@ -195,7 +208,7 @@ export default function App() {
         </div>
       </div></section>
       <section className="hour midnight" id="contact"><div className="wrap">
-        <h2>Working on something hard? Let’s talk.</h2>
+        <h2>Curious about the same things? Let’s talk.</h2>
         <p className="big">I’m available part-time now and full-time from May 2027, for roles in energy, data, product and strategy.</p>
         <div className="reach"><a className="go" href={`mailto:${mail}`}>{mail}</a><button type="button" className="go alt" onClick={() => navigator.clipboard.writeText(mail).then(() => setCopied('Email copied'), () => setCopied('Select the address to copy'))}>{copied}</button><a className="go alt" href="https://www.linkedin.com/in/khanjan-patel30/">LinkedIn</a></div>
         <dl className="kit">

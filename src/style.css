@@ -186,3 +186,9 @@ h1{font-size:calc(94*var(--u))}h2{font-size:calc(63*var(--u))}
 .midnight .kit{margin-top:calc(60*var(--u));font-size:calc(15.5*var(--u))}footer{font-size:calc(13.5*var(--u));margin-top:calc(56*var(--u))}
 }
 @media (min-width:821px) and (min-height:540px){.hero .copy .big{max-width:calc(610*var(--u))}}
+.qs{list-style:none;margin:28px 0 0;padding:0}.qs li{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:18px 0;border-top:1px solid var(--ink)}
+.qs .topic{font:italic 400 21px/1.2 var(--serif)}.qs h3{font-size:28px;line-height:1.08}.qs p{line-height:1.5}
+@media (min-width:821px){.qs li{grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:baseline}}
+@media (min-width:821px) and (min-height:540px){.qs{margin-top:calc(18*var(--u))}.qs li{gap:calc(36*var(--u));padding:calc(12*var(--u)) 0}.qs .topic{font-size:calc(22*var(--u))}.qs h3{font-size:calc(28*var(--u))}.qs p{font-size:calc(15*var(--u));line-height:1.45}}
+.qs a{white-space:nowrap;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+@media (min-width:821px){#questions .big{max-width:none}}
