@@ -149,3 +149,39 @@ footer{margin-top:48px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 30px;j
 .tstart{position:absolute;left:0;right:0;bottom:0;padding:120px clamp(18px,3vw,40px) clamp(20px,3vw,38px);background:linear-gradient(transparent,rgba(11,8,32,.93) 55%)}
 .tstart h3{font-size:clamp(42px,4.8vw,64px);line-height:1}.tstart p{margin:8px 0 18px;font-size:17px;line-height:1.4;max-width:46ch}.tstart .play{min-width:120px}.tstart .play:disabled{opacity:.6;cursor:default}
 .cap.wide{max-width:64ch}
+
+.work{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 clamp(36px,6vw,96px)}
+.work .rowl{grid-template-columns:minmax(0,1fr) auto 18px;gap:3px 14px}.work .rowl p{grid-column:1/-1;grid-row:2;max-width:none}.work .st{grid-column:2;grid-row:1}.work .mk{grid-column:3;grid-row:1;width:18px}
+.work .more{grid-template-columns:minmax(0,1fr);gap:12px}.work .list{margin-top:10px}.work .sub{margin-top:clamp(20px,2vw,28px);font:italic 400 23px/1.2 var(--serif)}
+.list h3{line-height:1.05}
+.also{padding-top:0}
+@media(max-width:820px){.work{grid-template-columns:minmax(0,1fr)}}
+
+/* On a laptop or larger, every section is exactly one screen. --u grows with the window, so text and drawings grow together. */
+@media(min-width:821px) and (min-height:540px){
+:root{--bar:calc(50*var(--u));--u:clamp(.88px,min(100vw/1240,100svh/668),1.75px)}
+html{scroll-padding-top:var(--bar)}
+body{font-size:calc(16*var(--u))}
+.bar{height:var(--bar)}.bar .me{font-size:calc(24*var(--u))}
+.wrap{max-width:calc(1180*var(--u));width:100%;box-sizing:border-box}
+h1{font-size:calc(94*var(--u))}h2{font-size:calc(63*var(--u))}
+.big{font-size:calc(18.5*var(--u))}
+.hero{min-height:0;max-height:none}.hero .copy{padding-top:calc(var(--bar) + 5.5svh)}.hero .copy p{margin-top:calc(16*var(--u))}
+.dial{padding-block:calc(14*var(--u)) calc(16*var(--u))}.dial .now{font-size:calc(33*var(--u))}.dial .now small,.hrs{font-size:calc(13.5*var(--u))}.dial .say{font-size:calc(15.5*var(--u))}.track{height:calc(58*var(--u))}
+.play,.go{font-size:calc(16*var(--u));height:calc(44*var(--u));min-height:0;border-radius:calc(22*var(--u));padding-inline:calc(20*var(--u))}
+.hour{box-sizing:border-box;min-height:calc(100svh - var(--bar));padding-block:calc(30*var(--u));display:flex;flex-direction:column;justify-content:center}
+.hour .when{font-size:calc(23*var(--u));margin-bottom:calc(10*var(--u))}.hour h2+p{margin-top:calc(14*var(--u))}
+.hundred{max-width:calc(270*var(--u))}.cap{font-size:calc(15*var(--u))}
+.facts{margin-top:calc(34*var(--u));gap:calc(32*var(--u))}.facts b{font-size:calc(32*var(--u))}
+.midday{padding-block:calc(38*var(--u)) 0;justify-content:flex-start}.midday .wrap{flex:none}.midday .field{flex:1 1 0;height:0;min-height:180px;margin-top:0}
+.work .sub{font-size:calc(22*var(--u));margin-top:calc(24*var(--u))}.work .list{margin-top:calc(8*var(--u))}.list h3{font-size:calc(31*var(--u))}.list .rowl{padding:calc(11*var(--u)) 0}.list.small h3{font-size:calc(24*var(--u))}.list.small .rowl{padding:calc(9*var(--u)) 0}.list .st{font-size:calc(14.5*var(--u))}.list p,.list .more h4{font-size:calc(15.5*var(--u))}
+.pulse{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:calc(64*var(--u));align-items:center;margin-top:calc(26*var(--u))}
+.pulse .fig{margin:0}.fig svg{height:calc(218*var(--u))}.fig text{font-size:calc(13.5*var(--u))}.key{font-size:calc(14.5*var(--u));gap:4px calc(20*var(--u))}.figday{font-size:calc(27*var(--u))}
+.pulse .score{display:block;margin:0}.score .n{font-size:calc(92*var(--u))}.score .big{margin-top:calc(8*var(--u));font-size:calc(16.5*var(--u))}.days{grid-template-columns:repeat(14,1fr);gap:calc(4*var(--u));margin:calc(18*var(--u)) 0 calc(12*var(--u))}.days i{font-size:calc(11.5*var(--u));border-width:1px;border-radius:4px}.score p{font-size:calc(14.5*var(--u))}.five .go{margin-top:calc(16*var(--u))}
+.storm{margin-top:calc(20*var(--u));gap:calc(64*var(--u))}.storm svg{max-height:calc(236*var(--u))}.storm h3{font-size:calc(36*var(--u))}.storm [aria-live]{min-height:calc(112*var(--u))}.tabs3{margin-bottom:calc(18*var(--u))}.tabs3 b{font-size:calc(21*var(--u))}.tabs3 span{font-size:calc(14*var(--u))}
+.seven .facts{margin-top:calc(20*var(--u));font-size:calc(15*var(--u))}.seven .facts b{font-size:calc(25*var(--u))}.src{font-size:calc(12.5*var(--u));margin-top:calc(14*var(--u));max-width:none}
+#evening .wrap{flex:1;display:flex;flex-direction:column}#evening{padding-bottom:calc(16*var(--u))}#evening .lead p{margin-top:calc(8*var(--u))}#evening .tennis{flex:1 1 0;height:auto;min-height:340px;margin-top:calc(16*var(--u))}#evening .cap{font-size:calc(12.5*var(--u));margin-top:calc(8*var(--u));max-width:none}
+.pulse .cap{max-width:none}
+.also{justify-content:center}.off{margin:0;gap:calc(80*var(--u))}.off svg{height:calc(190*var(--u));margin-bottom:calc(26*var(--u))}.off h3{font-size:calc(54*var(--u))}.off p{font-size:calc(18.5*var(--u))}
+.midnight .kit{margin-top:calc(60*var(--u));font-size:calc(15.5*var(--u))}footer{font-size:calc(13.5*var(--u));margin-top:calc(56*var(--u))}
+}

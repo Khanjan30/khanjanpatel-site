@@ -4,6 +4,7 @@ import City, { isDark } from './City';
 import Field from './Field';
 import Tennis from './Tennis';
 import { hourInNewYork, isYesterday, longDate, shortDate, useGrid, winterHour, type Grid } from './useGrid';
+import { useSettle } from './useSettle';
 import { earlier, recent, type Project } from './data/projects';
 
 const at = (v: number[], h: number) => { const i = Math.min(22, Math.floor(h)); return v[i] + (v[i + 1] - v[i]) * Math.min(1, h - i); };
@@ -132,7 +133,7 @@ function Storm() {
 const HOURS: Record<string, number> = { top: 6, morning: 8, midday: 12, projects: 15, peak: 17, resilus: 19, evening: 21, contact: 23 };
 
 export default function App() {
-  const grid = useGrid(), { record } = grid, days = record.slice(-28);
+  useSettle(); const grid = useGrid(), { record } = grid, days = record.slice(-28);
   const [t, setT] = useState(6), [inHero, setInHero] = useState(true), [copied, setCopied] = useState('Copy email');
   useEffect(() => { // the clock in the top bar follows the page
     const els = Object.keys(HOURS).map(id => document.getElementById(id)!);
@@ -168,21 +169,19 @@ export default function App() {
       <section className="hour afternoon" id="projects"><div className="wrap">
         <p className="when">3 PM. Time to build.</p>
         <h2>What I’ve been making.</h2>
-        <List items={recent} />
-        <h3 className="sub">Earlier work</h3>
-        <List items={earlier} small />
+        <div className="work"><div><h3 className="sub">Now</h3><List items={recent} /></div><div><h3 className="sub">Earlier</h3><List items={earlier} small /></div></div>
       </div></section>
       <section className="hour five" id="peak"><div className="wrap">
         <p className="when">5 PM. Peak hours.</p>
         <h2>Grid Pulse tells New York’s tomorrow, today.</h2>
         <p className="big">Every day it forecasts the state’s electricity demand, hour by hour. Then it checks itself against what really happened, in public.</p>
-        <Chart grid={grid} />
+        <div className="pulse"><Chart grid={grid} />
         <div className="score">
-          <div><div className="n">{won} of {record.length}</div><p className="big" style={{ marginTop: 24 }}>days since December 1, it came closer than the state grid operator’s own forecast.</p></div>
+          <div><div className="n">{won} of {record.length}</div><p className="big">days since December 1, it came closer than the state grid operator’s own forecast.</p></div>
           <div><div className="days" role="img" aria-label={`The last ${days.length} days. My forecast was closer on ${days.filter(r => r.mine < r.operator).length}.`}>{days.map(r => <i key={r.date} className={r.mine < r.operator ? 'won' : ''}>{+r.date.slice(8)}</i>)}</div>
             <p>Solid days are the ones it won. Statewide, it missed by {avg('mine')}% on average, against {avg('operator')}% for the operator. New York City alone is harder: there it won {city} of {record.length}.</p>
             <a className="go" href="https://grid-pulse-five.vercel.app/">Open Grid Pulse</a></div>
-        </div>
+        </div></div>
       </div></section>
       <section className="hour seven" id="resilus"><div className="wrap">
         <p className="when">7 PM. A storm rolls in.</p>
@@ -198,13 +197,14 @@ export default function App() {
       </div></section>
       <section className="hour nine" id="evening"><div className="wrap">
         <p className="when">9 PM. Off the clock.</p>
-        <h2>Read the player, not the score.</h2>
-        <p className="big">Twelve years of national-level tennis taught me that. Your turn.</p>
+        <div className="lead"><h2>Read the player, not the score.</h2><p className="big">Twelve years of national-level tennis taught me that. Your turn.</p></div>
         <Tennis />
         <p className="cap wide">You play left-handed, against a one-handed backhand. A nod to Rafael Nadal and Roger Federer on clay. The strokes are recorded from real league players: <a href="https://github.com/jdpulgarin/Tennis-MoCap">Tennis-MoCap</a> by J. D. Pulgarin-Giraldo and team, adapted under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
+      </div></section>
+      <section className="hour nine also"><div className="wrap">
         <div className="off">
-          <div><svg viewBox="0 0 300 130" aria-hidden="true">{Array.from({ length: 30 }, (_, i) => { const k = 14 + 84 * Math.abs(Math.sin(i * .52)) * (.55 + .45 * Math.abs(Math.sin(i * 1.9))); return <rect key={i} x={i * 10} y={65 - k / 2} width="6" height={k} rx="3" fill={i < 15 ? '#ffd43d' : '#ffc2a6'} />; })}</svg><h3>Music</h3><p>The language doesn’t matter. If the beat has the right pace, I’m already dancing. I also DJ.</p></div>
-          <div><svg viewBox="0 0 300 130" aria-hidden="true"><path d="M4 100L52 84L92 104L140 62L176 78L226 34L296 14" fill="none" stroke="#ffc2a6" strokeWidth="6" strokeLinejoin="round" /><circle cx="92" cy="104" r="12" fill="#ffd43d" /></svg><h3>Investing</h3><p>Stocks, crypto and physical assets, across countries. Picking is half of it. Knowing when is the other half.</p></div>
+          <div><svg viewBox="0 0 300 130" preserveAspectRatio="xMinYMid" aria-hidden="true">{Array.from({ length: 30 }, (_, i) => { const k = 14 + 84 * Math.abs(Math.sin(i * .52)) * (.55 + .45 * Math.abs(Math.sin(i * 1.9))); return <rect key={i} x={i * 10} y={65 - k / 2} width="6" height={k} rx="3" fill={i < 15 ? '#ffd43d' : '#ffc2a6'} />; })}</svg><h3>Music</h3><p>The language doesn’t matter. If the beat has the right pace, I’m already dancing. I also DJ.</p></div>
+          <div><svg viewBox="0 0 300 130" preserveAspectRatio="xMinYMid" aria-hidden="true"><path d="M4 100L52 84L92 104L140 62L176 78L226 34L296 14" fill="none" stroke="#ffc2a6" strokeWidth="6" strokeLinejoin="round" /><circle cx="92" cy="104" r="12" fill="#ffd43d" /></svg><h3>Investing</h3><p>Stocks, crypto and physical assets, across countries. Picking is half of it. Knowing when is the other half.</p></div>
         </div>
       </div></section>
       <section className="hour midnight" id="contact"><div className="wrap">
