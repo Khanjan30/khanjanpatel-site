@@ -4,7 +4,7 @@
  "type": "module",
  "scripts": {
   "dev": "vite",
-  "build": "node scripts/refresh-grid.mjs && vite build"
+  "build": "node scripts/refresh-grid.mjs && vite build && node scripts/pages.mjs"
  },
  "dependencies": {
   "@fontsource-variable/geist": "^6.0.1",
