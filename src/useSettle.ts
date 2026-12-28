@@ -11,8 +11,8 @@ export function useSettle() {
       if (!b || y <= a.last + 1) { rest = y; return; }
       const k = (y - a.last) / (b.top - a.last), to = y >= rest ? k > .08 ? b.top : a.last : k < .92 ? a.last : b.top; rest = to; scrollTo({ top: to, behavior: 'smooth' });
     };
-    const later = () => { clearTimeout(wait); wait = window.setTimeout(settle, 160); }, down = () => { held = true; }, up = () => { held = false; later(); }; // held: dragging the scroll bar or selecting text
-    const ends = 'onscrollend' in window; ends ? addEventListener('scrollend', settle) : addEventListener('scroll', later, { passive: true }); addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-    return () => { clearTimeout(wait); removeEventListener('scrollend', settle); removeEventListener('scroll', later); removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    const later = () => { clearTimeout(wait); wait = window.setTimeout(() => { const y = scrollY; requestAnimationFrame(() => requestAnimationFrame(() => scrollY === y ? settle() : later())); }, 170); }, down = () => { held = true; }, up = () => { held = false; later(); }; // held: dragging the scroll bar or selecting text
+    addEventListener('scroll', later, { passive: true }); addEventListener('wheel', later, { passive: true }); addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    return () => { clearTimeout(wait); removeEventListener('scroll', later); removeEventListener('wheel', later); removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
   }, []);
 }
