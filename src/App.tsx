@@ -15,8 +15,8 @@ const chapters = (v: number[]): Chapter[] => {
   const hi = Math.max(...v), top = v.indexOf(hi), low = v.indexOf(Math.min(...v.slice(0, 12))), mw = (n: number) => (Math.round(n / 100) * 100).toLocaleString('en-US');
   const hr = (i: number) => clock(i).replace(':00', '');
   const wake = Math.max(low + 1, v.findIndex((n, i) => i > low && n > v[low] * 1.02) - .5);
-  const night = { name: 'Overnight', text: `New York uses the least power around ${hr(low)}.` }, late = { name: 'Evening', text: `Lights go off. By 11 PM, demand is ${mw(hi - v[23])} megawatts below the peak.` };
-  const peak = { name: 'Peak hours', text: `Demand tops out at ${mw(hi)} megawatts around ${hr(top)}. These are the hardest hours to supply.` };
+  const night = { name: 'Overnight', text: `New York uses the least power around ${hr(low)}.` }, late = { name: 'Evening', text: `The state winds down. By 11 PM, demand is ${mw(hi - v[23])} megawatts below the peak.` };
+  const peak = { name: 'Peak hours', text: `Demand tops out at ${mw(hi)} megawatts around ${hr(top)}. The grid has to be ready for exactly this.` };
   const list: [number, { name: string; text: string }][] = top >= 13
     ? [[0, night], [wake, { name: 'Morning', text: `The state wakes up and needs ${mw(v[Math.min(10, top - 3)] - v[low])} more megawatts by ${hr(Math.min(10, top - 3))}.` }], [Math.min(10.5, top - 2.5), { name: 'Daytime', text: 'Homes, shops and offices keep demand high.' }], [top - 1.5, peak], [Math.min(21.5, top + 1.75), late]]
     : [[0, night], [Math.max(1, top - 1.5), peak], [top + 1.75, { name: 'Daytime', text: 'Homes, shops and offices keep demand high.' }], [18, late]];
@@ -45,14 +45,14 @@ function Hero({ grid }: { grid: Grid }) {
     <header id="top" className={`hero ${isDark(sky) ? 'dark' : ''}`}>
       <City hour={sky} load={(at(actual, h) - lo) / (hi - lo)} />
       <div className="wrap copy w-full">
-        <h1>I work on what happens at the peak.</h1>
-        <p className="big">I’m Khanjan Patel, a Cornell Tech MBA student. I find the pattern early, then build something useful with it.</p>
+        <h1>Most days go to plan. I build for the ones that don’t.</h1>
+        <p className="big">I’m Khanjan Patel, a Cornell Tech MBA candidate with a background in data. I forecast New York’s electricity demand, and I’m building a startup for disaster readiness.</p>
       </div>
       <div className="dial"><div className="wrap">
         <div className="row">
           <div className="now">
             <div><span className="t">{clock(shown)}</span><small>{isYesterday(date) ? 'Yesterday, ' : ''}{shortDate(date)}</small></div>
-            <div><span className="mw"><NumberTicker value={mw} locale="en-US" duration={.35} animateOnMount={false} startOnView={false} /> megawatts</span><small>New York State’s real demand</small></div>
+            <div><span className="mw"><NumberTicker value={mw} locale="en-US" duration={.35} animateOnMount={false} startOnView={false} /> megawatts</span><small>New York State’s actual demand</small></div>
           </div>
           <p className="say" key={now.name}><b>{now.name}</b>{now.text}</p>
           <button className="play" type="button" onClick={() => setPlaying(p => !p)}>{playing ? 'Pause' : <>Play<i> the day</i></>}</button>
@@ -102,9 +102,9 @@ const List = ({ items, small }: { items: Project[]; small?: boolean }) => (
 );
 
 const STAGES = [
-  { name: 'Before', tag: 'Mitigation', head: 'Fix what matters most.', text: 'See which upgrades to do first, and find grants or loans that could help pay for them.' },
-  { name: 'During', tag: 'Safety and documents', head: 'People safe. Records safe.', text: 'Owners can focus on their residents, because property, insurance and financial records are already in one place.' },
-  { name: 'After', tag: 'Financial recovery', head: 'Get back on your feet.', text: 'Document the damage, then find and apply for the recovery funding that fits.' },
+  { name: 'Before', tag: 'Mitigation', head: 'Fix the right things first.', text: 'See which upgrades protect a building most, then find the grants and loans that could help pay for them.' },
+  { name: 'During', tag: 'Safety and documents', head: 'Look after people, not paperwork.', text: 'Property, insurance and financial records are already in one place, so owners can put residents first.' },
+  { name: 'After', tag: 'Financial recovery', head: 'Turn damage into a funded repair.', text: 'Document the losses, match them to recovery funding, and track each application through to payment.' },
 ];
 
 function Storm() {
@@ -130,87 +130,73 @@ function Storm() {
   );
 }
 
-const HOURS: Record<string, number> = { top: 6, morning: 8, midday: 12, projects: 15, peak: 17, resilus: 19, evening: 21, contact: 23 };
-
 export default function App() {
   useSettle(); const grid = useGrid(), { record } = grid, days = record.slice(-28);
-  const [t, setT] = useState(6), [inHero, setInHero] = useState(true), [copied, setCopied] = useState('Copy email');
-  useEffect(() => { // the clock in the top bar follows the page
-    const els = Object.keys(HOURS).map(id => document.getElementById(id)!);
-    const on = () => { const m = innerHeight * .45; let i = 0; els.forEach((e, k) => { if (e.getBoundingClientRect().top <= m) i = k; }); setInHero(i === 0); const r = els[i].getBoundingClientRect(), f = Math.min(1, Math.max(0, (m - r.top) / r.height)), a = HOURS[els[i].id], b = HOURS[els[i + 1]?.id] ?? 23.75; setT(Math.round((a + (b - a) * f) * 4) / 4); };
-    on(); addEventListener('scroll', on, { passive: true }); return () => removeEventListener('scroll', on);
-  }, []);
+  const [copied, setCopied] = useState('Copy email');
   const city = record.filter(r => r.cityMine < r.cityOperator).length, won = record.filter(r => r.mine < r.operator).length, avg = (k: 'mine' | 'operator') => (record.reduce((s, r) => s + r[k], 0) / record.length).toFixed(1);
   const mail = 'khanjanp3003@gmail.com';
   return (<>
     <nav className="bar" aria-label="Main"><div className="wrap">
-      <a className="me" href="#top">Khanjan Patel</a><a className="path" href="#morning">Path</a><a href="#projects">Projects</a><a href="#contact">Contact</a><span className="clock" aria-hidden="true" style={{ visibility: inHero ? 'hidden' : undefined }}>{clock(t)}</span>
+      <a className="me" href="#top">Khanjan Patel</a><a className="path" href="#morning">Experience</a><a href="#projects">Projects</a><a href="#contact">Contact</a>
     </div></nav>
     <main>
       <Hero grid={grid} />
       <section className="hour morning" id="morning"><div className="wrap">
-        <p className="when">8 AM. The city wakes up.</p>
         <div className="two">
-          <div><h2>Ten customers in every hundred carried the company.</h2><p className="big">At C1 (formerly ConvergeOne), I rebuilt how sales data moved, from four scattered systems into one model. The risk was sitting in plain sight.</p></div>
-          <div><div className="hundred" role="img" aria-label="One hundred dots, ten of them highlighted">{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < 10 ? 'on' : ''} />)}</div><p className="cap">The red dots are the top 10% of customers. They brought in 87% of total revenue.</p></div>
+          <div><h2>10% of customers brought in 87% of the revenue.</h2><p className="big">At C1 (formerly ConvergeOne), that risk was hard to see. Sales, finance, marketing and operations each worked from different numbers, so I built one model for all of them.</p></div>
+          <div><div className="hundred" role="img" aria-label="One hundred dots, ten of them highlighted">{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < 10 ? 'on' : ''} />)}</div><p className="cap">Each dot is 1% of customers. The red ones carried most of the company.</p></div>
         </div>
         <ul className="facts">
-          <li><b>Weekly to hourly</b>Leaders stopped waiting for a weekly numbers check and met on live data every two days.</li>
-          <li><b>5+ hours back</b>Saved every week, for each person who used to do the work by hand.</li>
-          <li><b>Advice adopted</b>Leadership acted on my recommendations about what to stop selling and how deals get logged.</li>
+          <li><b>Weekly to hourly</b>Leaders went from one numbers meeting a week to pipeline reviews every two days, on live data.</li>
+          <li><b>5+ hours a week</b>Saved for each person who used to pull and clean the data by hand.</li>
+          <li><b>From report to decision</b>Leadership adopted my recommendations on which offerings to drop and how every deal is recorded.</li>
         </ul>
       </div></section>
       <section className="hour midday" id="midday"><div className="wrap">
-        <p className="when">Noon. The sun does the work.</p>
-        <h2>Then I went to the desert to see power being made.</h2>
-        <p className="big">Khavda, in western India, is the world’s largest renewable energy park. I spent four months there in 2026, shadowing the solar, wind, battery and planning teams.</p>
-        <p className="big" style={{ marginTop: 16 }}>Solar stops at sunset. Wind is hard to predict. Batteries fill the gap. I learned it by watching people run it.</p>
+        <h2>Power is only useful where and when it’s needed.</h2>
+        <p className="big">I learned that at Khavda, in the salt desert of western India, on a site being built to become the world’s largest renewable energy park. I spent four months there in 2026, shadowing the solar, wind, battery, planning and operations teams.</p>
+        <p className="big" style={{ marginTop: 16 }}>Solar stops at sunset. Demand doesn’t. Batteries carry power into the night, and without transmission lines none of it leaves the desert.</p>
       </div><Field /></section>
       <section className="hour afternoon" id="projects"><div className="wrap">
-        <p className="when">3 PM. Time to build.</p>
-        <h2>What I’ve been making.</h2>
+        <h2>Problems I’ve worked on.</h2>
         <div className="work"><div><h3 className="sub">Now</h3><List items={recent} /></div><div><h3 className="sub">Earlier</h3><List items={earlier} small /></div></div>
       </div></section>
       <section className="hour five" id="peak"><div className="wrap">
-        <p className="when">5 PM. Peak hours.</p>
-        <h2>Grid Pulse tells New York’s tomorrow, today.</h2>
-        <p className="big">Every day it forecasts the state’s electricity demand, hour by hour. Then it checks itself against what really happened, in public.</p>
+        <h2>Every day, I try to beat the grid operator’s forecast.</h2>
+        <p className="big">Grid Pulse predicts how much electricity New York State will need in each hour of tomorrow. Every forecast is saved in public the day before, then scored against what happened.</p>
         <div className="pulse"><Chart grid={grid} />
         <div className="score">
-          <div><div className="n">{won} of {record.length}</div><p className="big">days since December 1, it came closer than the state grid operator’s own forecast.</p></div>
+          <div><div className="n">{won} of {record.length}</div><p className="big">days since December 1, Grid Pulse came closer than the operator did.</p></div>
           <div><div className="days" role="img" aria-label={`The last ${days.length} days. My forecast was closer on ${days.filter(r => r.mine < r.operator).length}.`}>{days.map(r => <i key={r.date} className={r.mine < r.operator ? 'won' : ''}>{+r.date.slice(8)}</i>)}</div>
-            <p>Solid days are the ones it won. Statewide, it missed by {avg('mine')}% on average, against {avg('operator')}% for the operator. New York City alone is harder: there it won {city} of {record.length}.</p>
+            <p>Solid days are wins. Statewide, its average hourly miss is {avg('mine')}%, against {avg('operator')}% for the operator. New York City on its own is a closer fight: {city} wins in {record.length}.</p>
             <a className="go" href="https://grid-pulse-five.vercel.app/">Open Grid Pulse</a></div>
         </div></div>
       </div></section>
       <section className="hour seven" id="resilus"><div className="wrap">
-        <p className="when">7 PM. A storm rolls in.</p>
-        <h2>Resilus gets apartment owners ready before it hits.</h2>
-        <p className="big">In 2025, major weather and climate disasters did $115 billion of damage in the US. With two teammates, I’m building a startup that helps the people who own and run apartment buildings prepare for the next one.</p>
+        <h2>Disaster recovery starts before the disaster.</h2>
+        <p className="big">In 2025, 24 weather and climate disasters cost the US $118.5 billion. I’m building Resilus with two teammates to help apartment owners protect their buildings first, and recover faster if they’re hit.</p>
         <Storm />
         <ul className="facts">
-          <li><b>My role</b>Chief Operating Officer. I lead customer discovery and keep the product close to what owners need.</li>
-          <li><b>Where we are</b>Early. We’re building the first version and learning from property owners as we go.</li>
-          <li><b>Own or run buildings?</b>I’d like to hear how you prepare. <a href="https://resilus.ai/">Visit resilus.ai</a></li>
+          <li><b>My role</b>Chief Operating Officer. I lead customer discovery, so we build what owners need and not what we assume.</li>
+          <li><b>Where we are</b>Early stage. The first version starts with prevention: what puts a building at risk, and what to fix first.</li>
+          <li><b>Own or manage buildings?</b>Tell me how you prepare today. <a href="https://resilus.ai/">Visit resilus.ai</a></li>
         </ul>
-        <p className="src">Damage figure: Climate Central, total for US disasters that each cost $1 billion or more. Stages show what we’re designing Resilus to do.</p>
+        <p className="src">Source: Climate Central, disasters costing $1 billion or more each, in 2026 dollars. The three stages show what Resilus is being designed to do.</p>
       </div></section>
       <section className="hour nine" id="evening"><div className="wrap">
-        <p className="when">9 PM. Off the clock.</p>
-        <div className="lead"><h2>Read the player, not the score.</h2><p className="big">Twelve years of national-level tennis taught me that. Your turn.</p></div>
+        <div className="lead"><h2>Read the player, not the score.</h2><p className="big">Twelve years of national-level tennis taught me to look for the habit behind the shot. Now you try.</p></div>
         <Tennis />
         <p className="cap wide">You play left-handed, against a one-handed backhand. A nod to Rafael Nadal and Roger Federer on clay. The strokes are recorded from real league players: <a href="https://github.com/jdpulgarin/Tennis-MoCap">Tennis-MoCap</a> by J. D. Pulgarin-Giraldo and team, adapted under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
       </div></section>
       <section className="hour nine also"><div className="wrap">
         <div className="off">
-          <div><svg viewBox="0 0 300 130" preserveAspectRatio="xMinYMid" aria-hidden="true">{Array.from({ length: 30 }, (_, i) => { const k = 14 + 84 * Math.abs(Math.sin(i * .52)) * (.55 + .45 * Math.abs(Math.sin(i * 1.9))); return <rect key={i} x={i * 10} y={65 - k / 2} width="6" height={k} rx="3" fill={i < 15 ? '#ffd43d' : '#ffc2a6'} />; })}</svg><h3>Music</h3><p>The language doesn’t matter. If the beat has the right pace, I’m already dancing. I also DJ, as ETF Sessions.</p><a className="go" href="https://www.youtube.com/@ETFMusicSessions">Watch my sets on YouTube</a></div>
-          <div><svg viewBox="0 0 300 130" preserveAspectRatio="xMinYMid" aria-hidden="true"><path d="M4 100L52 84L92 104L140 62L176 78L226 34L296 14" fill="none" stroke="#ffc2a6" strokeWidth="6" strokeLinejoin="round" /><circle cx="92" cy="104" r="12" fill="#ffd43d" /></svg><h3>Investing</h3><p>Stocks, crypto and physical assets, across countries. Picking is half of it. Knowing when is the other half. My own tool scores 56 energy stocks. It’s still in testing.</p><a className="go" href="https://energy-buy-zones.vercel.app/">Open Energy Buy Zones</a></div>
+          <div><svg viewBox="0 0 300 130" preserveAspectRatio="xMinYMid" aria-hidden="true">{Array.from({ length: 30 }, (_, i) => { const k = 14 + 84 * Math.abs(Math.sin(i * .52)) * (.55 + .45 * Math.abs(Math.sin(i * 1.9))); return <rect key={i} x={i * 10} y={65 - k / 2} width="6" height={k} rx="3" fill={i < 15 ? '#ffd43d' : '#ffc2a6'} />; })}</svg><h3>Music</h3><p>Any language, any country. If the rhythm is right, I’m on my feet. I also play DJ sets as ETF Sessions.</p><a className="go" href="https://www.youtube.com/@ETFMusicSessions">Watch my sets on YouTube</a></div>
+          <div><svg viewBox="0 0 300 130" preserveAspectRatio="xMinYMid" aria-hidden="true"><path d="M4 100L52 84L92 104L140 62L176 78L226 34L296 14" fill="none" stroke="#ffc2a6" strokeWidth="6" strokeLinejoin="round" /><circle cx="92" cy="104" r="12" fill="#ffd43d" /></svg><h3>Investing</h3><p>I invest across countries, in stocks, crypto and physical assets. Finding a good company is hard. Finding the right moment is harder. I’m testing a tool that scores 56 energy stocks on timing. It’s an experiment, not advice.</p><a className="go" href="https://energy-buy-zones.vercel.app/">Open Energy Buy Zones</a></div>
         </div>
       </div></section>
       <section className="hour midnight" id="contact"><div className="wrap">
-        <p className="when">11 PM. Still curious.</p>
         <h2>Working on something hard? Let’s talk.</h2>
-        <p className="big">I’m open to part-time work now and full-time roles from May 2027, in energy, data, product or strategy.</p>
+        <p className="big">I’m available part-time now and full-time from May 2027, for roles in energy, data, product and strategy.</p>
         <div className="reach"><a className="go" href={`mailto:${mail}`}>{mail}</a><button type="button" className="go alt" onClick={() => navigator.clipboard.writeText(mail).then(() => setCopied('Email copied'), () => setCopied('Select the address to copy'))}>{copied}</button><a className="go alt" href="https://www.linkedin.com/in/khanjan-patel30/">LinkedIn</a></div>
         <dl className="kit">
           <div><dt>Data</dt><dd>SQL, Python, BigQuery, Excel</dd></div><div><dt>Reporting</dt><dd>Power BI, Tableau, QlikView, Alteryx</dd></div>
