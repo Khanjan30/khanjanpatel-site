@@ -138,10 +138,11 @@ function Storm() {
 const SKILLS = [
   { can: 'Find what the numbers are hiding', proof: 'Four departments at C1 worked from different numbers. I built the one model that showed where revenue really came from.', uses: ['SQL', 'Power BI', 'DAX', 'QlikView', 'Power Automate', 'Data modeling'] },
   { can: 'See what’s coming', proof: 'At C1, I forecast which deals would close. Now Grid Pulse forecasts New York’s power demand every day.', uses: ['Forecasting', 'Python', 'SQL', 'Power BI', 'DAX', 'Claude'] },
+  { can: 'Decide what’s worth doing', proof: 'I advised C1 on which offerings to drop. With Kilowatch, we ranked 24 risks and tested the five biggest first.', uses: ['Business strategy', 'Risk analysis', 'Prioritization', 'Experiment design'] },
   { can: 'Turn a question into a working tool', proof: 'Grid Pulse is live for anyone to use. ChainScope helps my classmates learn the energy business.', uses: ['AI agents', 'Claude', 'Python', 'Vercel'] },
-  { can: 'Get people to act on it', proof: 'C1’s executives adopted my recommendations. With Kilowatch, we took the idea to 113 renters first.', uses: ['Executive briefings', 'Customer interviews', 'Experiment design', 'Process design', 'Market research'] },
+  { can: 'Get people to act on it', proof: 'C1’s executives adopted my recommendations. With Kilowatch, we took the idea to 113 renters first.', uses: ['Executive briefings', 'Stakeholder management', 'Customer discovery', 'Go-to-market', 'Process design', 'Market research'] },
 ];
-const KIT = ['SQL', 'Executive briefings', 'Python', 'Forecasting', 'Power BI', 'Customer interviews', 'Claude', 'DAX', 'Process design', 'AI agents', 'QlikView', 'Experiment design', 'Vercel', 'Data modeling', 'Market research', 'Power Automate'];
+const KIT = ['SQL', 'Business strategy', 'Python', 'Executive briefings', 'Power BI', 'Risk analysis', 'Forecasting', 'Customer discovery', 'Claude', 'Go-to-market', 'DAX', 'Stakeholder management', 'AI agents', 'Prioritization', 'QlikView', 'Experiment design', 'Data modeling', 'Vercel', 'Process design', 'Market research', 'Power Automate'];
 
 function Skills() {
   const [on, setOn] = useState(0), lit = SKILLS[on].uses;
@@ -150,6 +151,7 @@ function Skills() {
       <ul>{SKILLS.map((k, i) => <li key={k.can} className={i === on ? 'on' : ''} onPointerEnter={e => e.pointerType === 'mouse' && setOn(i)}>
         <h3><button type="button" aria-pressed={i === on} onClick={() => setOn(i)} onFocus={() => setOn(i)}>{k.can}</button></h3><p>{k.proof}</p><p className="uses">{k.uses.join(', ')}</p></li>)}</ul>
       <div className="lights" aria-hidden="true">{KIT.map(w => { const n = lit.indexOf(w); return <span key={w} className={n < 0 ? '' : 'lit'} style={{ transitionDelay: n < 0 ? '0s' : `${n * 70}ms` }}>{w}</span>; })}</div>
+      <p className="more"><b>From the MBA:</b> financial modeling, valuation, and startup analysis with Big Red Ventures, Cornell’s student-run venture fund. <b>Also in the kit:</b> Excel, BigQuery, Tableau, Alteryx, Salesforce, Microsoft Dynamics, HubSpot, Figma, OpenAI Codex and Zapier.</p>
     </div>
   );
 }
@@ -227,7 +229,6 @@ export default function App() {
         <h2>What I bring on day one.</h2>
         <p className="big">The problem can be new. These aren’t.</p>
         <Skills />
-        <p className="cap wide">Also in the kit: Excel, BigQuery, Tableau, Alteryx, Salesforce, Microsoft Dynamics, HubSpot, Figma, OpenAI Codex and Zapier.</p>
       </div></section>
       <section className="hour nine" id="evening"><div className="wrap">
         <div className="lead"><h2>Read the player, not the score.</h2><p className="big">Twelve years of national-level tennis taught me to look for the habit behind the shot. Now you try.</p></div>
