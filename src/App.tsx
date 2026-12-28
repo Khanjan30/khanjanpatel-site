@@ -5,7 +5,7 @@ import Field from './Field';
 import Tennis from './Tennis';
 import { hourInNewYork, isYesterday, longDate, shortDate, useGrid, winterHour, type Grid } from './useGrid';
 import { useSettle } from './useSettle';
-import { earlier, recent, type Project } from './data/projects';
+import { client, school, type Project } from './data/projects';
 
 const at = (v: number[], h: number) => { const i = Math.min(22, Math.floor(h)); return v[i] + (v[i + 1] - v[i]) * Math.min(1, h - i); };
 const clock = (h: number) => { const m = Math.round(h * 60), H = Math.floor(m / 60) % 24; return `${H % 12 || 12}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
@@ -27,8 +27,14 @@ const line = (v: number[], x: (i: number) => number, y: (n: number) => number) =
 function Hero({ grid }: { grid: Grid }) {
   const { actual, date } = grid, lo = Math.min(...actual), hi = Math.max(...actual);
   const [picked, setH] = useState<number | null>(null), [clockNow, setClock] = useState(hourInNewYork), h = picked ?? clockNow, // opens at the current New York time, on yesterday's numbers
-     sky = winterHour(h, date), [playing, setPlaying] = useState(false);
+     [wake, setWake] = useState(() => matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0), real = winterHour(h, date), k = picked === null ? wake : 1,
+     sky = real > 5 && real < 16.3 ? 5 + (real - 5) * k : real, [playing, setPlaying] = useState(false);
   useEffect(() => { const t = setInterval(() => setClock(hourInNewYork()), 2000); return () => clearInterval(t); }, []);
+  useEffect(() => { // the page opens on a dark city, and the lights come on
+    if (wake === 1) return; let raf = 0, from = 0;
+    const step = (t: number) => { from ||= t; const f = Math.min(1, Math.max(0, (t - from - 500) / 3000)); setWake(f * f * (3 - 2 * f)); if (f < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf);
+  }, []);
   const day = chapters(actual), now = [...day].reverse().find(c => h >= c.from) ?? day[0];
   useEffect(() => { // every chapter stays up at least five seconds, however short it is
     if (!playing) return;
@@ -43,10 +49,10 @@ function Hero({ grid }: { grid: Grid }) {
   const x = (i: number) => i / 23 * 1000, y = (n: number) => 66 - (n - lo) / (hi - lo) * 58, shown = playing ? Math.floor(h) : h, mw = Math.round(at(actual, shown) / 10) * 10; // while playing, the numbers tick once an hour
   return (
     <header id="top" className={`hero ${isDark(sky) ? 'dark' : ''}`}>
-      <City hour={sky} load={(at(actual, h) - lo) / (hi - lo)} />
+      <City hour={sky} load={(at(actual, h) - lo) / (hi - lo)} lights={k} />
       <div className="wrap copy w-full">
-        <h1>I get curious.<br />Then I get involved.</h1>
-        <p className="big">I’m Khanjan Patel. Data analyst, tennis player, DJ, and now an MBA candidate at Cornell Tech. Four months at a solar park in the desert pulled me into energy, climate and resilience, and I’m learning all three by building.</p>
+        <h1>Give me a problem I’ve never seen.</h1>
+        <p className="big">I’m Khanjan Patel, an MBA candidate at Cornell Tech. A sales pipeline, a solar park, New York’s power grid: each one was new to me on day one. Here’s what I did with them.</p>
       </div>
       <div className="dial"><div className="wrap">
         <div className="row">
@@ -92,13 +98,11 @@ function Chart({ grid }: { grid: Grid }) {
   );
 }
 
-// Rows with their own section jump to it. The others open in place.
-const List = ({ items, small }: { items: Project[]; small?: boolean }) => (
-  <ul className={`list ${small ? 'small' : ''}`}>{items.map(p => {
-    const inner = <><h3>{p.name}</h3><p>{p.line}</p><span className="st">{p.status}</span><svg className="mk" viewBox="0 0 20 20" aria-hidden="true">{p.jump ? <path d="M10 2V17M4 11L10 17L16 11" /> : <><path d="M2 10H18" /><path className="v" d="M10 2V18" /></>}</svg></>;
-    return <li key={p.name}>{p.jump ? <a className="rowl" href={`#${p.jump}`}>{inner}</a> : <details><summary className="rowl">{inner}</summary>
-      <div className="more"><p>{p.what}</p><div><h4>What I did</h4><p>{p.did}</p></div><div><h4>Where it stands</h4><p>{p.result}</p></div>{p.link && <a className="go" href={p.link}>{p.linkText}</a>}</div></details>}</li>;
-  })}</ul>
+const List = ({ items }: { items: Project[] }) => (
+  <ul className="list">{items.map(p => <li key={p.name}><details>
+    <summary className="rowl"><h3>{p.name}</h3><p>{p.line}</p><span className="st">{p.status}</span><svg className="mk" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10H18" /><path className="v" d="M10 2V18" /></svg></summary>
+    <div className="more"><p>{p.what}</p><div><h4>What I did</h4><p>{p.did}</p></div><div><h4>Where it stands</h4><p>{p.result}</p></div>{p.link && <a className="go" href={p.link}>{p.linkText}</a>}</div>
+  </details></li>)}</ul>
 );
 
 const STAGES = [
@@ -151,8 +155,8 @@ export default function App() {
       <Hero grid={grid} />
       <section className="hour morning" id="morning"><div className="wrap">
         <div className="two">
-          <div><h2>10% of customers brought in 77% of the revenue.</h2><p className="big">At C1 (formerly ConvergeOne), that risk was hard to see. Sales, finance, marketing and operations each worked from different numbers, so I built one model for all of them.</p></div>
-          <div><div className="hundred" role="img" aria-label="One hundred dots, ten of them highlighted">{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < 10 ? 'on' : ''} />)}</div><p className="cap">Each dot is 1% of customers. The red ones carried most of the company.</p></div>
+          <div><h2>First, a sales pipeline with a hidden risk.</h2><p className="big">At C1 (formerly ConvergeOne), sales, finance, marketing and operations each worked from different numbers. I built one model for all of them, and the risk came into view: most of the revenue rested on a small group of customers.</p></div>
+          <div className="share"><div className="hundred" role="img" aria-label="One hundred dots, ten of them highlighted">{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < 10 ? 'on' : ''} />)}</div><div><div className="n">77%</div><p className="big">of revenue came from 10% of customers, the red dots.</p></div></div>
         </div>
         <ul className="facts">
           <li><b>Weekly to hourly</b>Leaders went from one numbers meeting a week to pipeline reviews every two days, on live data.</li>
@@ -161,22 +165,13 @@ export default function App() {
         </ul>
       </div></section>
       <section className="hour midday" id="midday"><div className="wrap">
-        <h2>Four months in the desert changed my direction.</h2>
-        <p className="big">Khavda, in western India, is being built to become the largest renewable energy park in the world, on land about five times the size of Paris. In 2026 I spent four months there with the people who plan it, build it and run it.</p>
-        <p className="big" style={{ marginTop: 16 }}>I arrived thinking the hard part was making clean power. The hard part is what comes next: saving the midday sun for the evening, and building enough lines to carry it to people. That’s when energy became the field I want to work in.</p>
+        <h2>Then, an energy park five times the size of Paris.</h2>
+        <p className="big">Khavda, in the desert of western India, is being built to become the world’s largest renewable energy park. In 2026 I spent four months there, moving between the teams who plan it, build it and run it.</p>
+        <p className="big" style={{ marginTop: 16 }}>I went in thinking the hard part was making clean power. It’s everything after that: saving the midday sun for the evening, and building enough lines to carry it to people. That’s when I chose energy.</p>
       </div><Field /></section>
-      <section className="hour afternoon" id="questions"><div className="wrap">
-        <h2>Questions I keep coming back to.</h2>
-        <p className="big">I learn a field by testing my own ideas in it. This is where each question stands today.</p>
-        <ul className="qs">{QUESTIONS.map(q => <li key={q.topic}><span className="topic">{q.topic}</span><h3>{q.ask}</h3><p>{q.found} <a href={q.to}>{q.see}</a></p></li>)}</ul>
-      </div></section>
-      <section className="hour afternoon" id="projects"><div className="wrap">
-        <h2>Problems I’ve worked on.</h2>
-        <div className="work"><div><h3 className="sub">Now</h3><List items={recent} /></div><div><h3 className="sub">Earlier</h3><List items={earlier} small /></div></div>
-      </div></section>
       <section className="hour five" id="peak"><div className="wrap">
-        <h2>Can one person forecast a whole state?</h2>
-        <p className="big">Grid Pulse began as a way to learn how New York’s grid behaves. Now it predicts demand for every hour of tomorrow, and I keep score in public against the grid operator. Next question: who could put it to use?</p>
+        <h2>Then, tomorrow’s power demand for a whole state.</h2>
+        <p className="big">I wanted to understand New York’s grid, so I tried to predict it. Grid Pulse forecasts every hour of tomorrow, and I score it in public against the operator who runs the grid.</p>
         <div className="pulse"><Chart grid={grid} />
         <div className="score">
           <div><div className="n">{won} of {record.length}</div><p className="big">days since December 1, Grid Pulse came closer than the operator did.</p></div>
@@ -186,15 +181,24 @@ export default function App() {
         </div></div>
       </div></section>
       <section className="hour seven" id="resilus"><div className="wrap">
-        <h2>Disaster recovery starts before the disaster.</h2>
-        <p className="big">In 2025, 24 weather and climate disasters cost the US $118.5 billion. I’m building Resilus with two teammates to help apartment owners protect their buildings first, and recover faster if they’re hit.</p>
+        <h2>Now, the next storm.</h2>
+        <p className="big">In 2025, 24 weather and climate disasters cost the US $118.5 billion. I’m Chief Operating Officer of Resilus, a startup that helps apartment owners protect their buildings before one hits, and recover faster after.</p>
         <Storm />
         <ul className="facts">
-          <li><b>My role</b>Chief Operating Officer. I lead customer discovery, so we build what owners need and not what we assume.</li>
+          <li><b>What I do</b>I lead customer discovery. Owners tell us how they prepare today, and that decides what we build.</li>
           <li><b>Where we are</b>Early stage. The first version starts with prevention: what puts a building at risk, and what to fix first.</li>
           <li><b>Own or manage buildings?</b>Tell me how you prepare today. <a href="https://resilus.ai/">Visit resilus.ai</a></li>
         </ul>
         <p className="src">Source: Climate Central, disasters costing $1 billion or more each, in 2026 dollars. The three stages show what Resilus is being designed to do.</p>
+      </div></section>
+      <section className="hour afternoon" id="questions"><div className="wrap">
+        <h2>What I’m still figuring out.</h2>
+        <p className="big">Energy and climate keep handing me new questions. Here are four, and how far I’ve got.</p>
+        <ul className="qs">{QUESTIONS.map(q => <li key={q.topic}><span className="topic">{q.topic}</span><h3>{q.ask}</h3><p>{q.found} <a href={q.to}>{q.see}</a></p></li>)}</ul>
+      </div></section>
+      <section className="hour afternoon" id="projects"><div className="wrap">
+        <h2>Other problems I’ve taken on.</h2>
+        <div className="work"><List items={school} /><List items={client} /></div>
       </div></section>
       <section className="hour nine" id="evening"><div className="wrap">
         <div className="lead"><h2>Read the player, not the score.</h2><p className="big">Twelve years of national-level tennis taught me to look for the habit behind the shot. Now you try.</p></div>
@@ -208,8 +212,8 @@ export default function App() {
         </div>
       </div></section>
       <section className="hour midnight" id="contact"><div className="wrap">
-        <h2>Curious about the same things? Let’s talk.</h2>
-        <p className="big">I’m available part-time now and full-time from May 2027, for roles in energy, data, product and strategy.</p>
+        <h2>So, what are you stuck on?</h2>
+        <p className="big">If it’s new to me, even better. I’m open to part-time work now and full-time roles from May 2027, in energy, data, product and strategy.</p>
         <div className="reach"><a className="go" href={`mailto:${mail}`}>{mail}</a><button type="button" className="go alt" onClick={() => navigator.clipboard.writeText(mail).then(() => setCopied('Email copied'), () => setCopied('Select the address to copy'))}>{copied}</button><a className="go alt" href="https://www.linkedin.com/in/khanjan-patel30/">LinkedIn</a></div>
         <dl className="kit">
           <div><dt>Data</dt><dd>SQL, Python, BigQuery, Excel</dd></div><div><dt>Reporting</dt><dd>Power BI, Tableau, QlikView, Alteryx</dd></div>

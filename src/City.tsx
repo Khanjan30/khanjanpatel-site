@@ -20,15 +20,15 @@ const css = (c: RGB) => `rgb(${c})`;
 const rnd = (s: number) => { const x = Math.sin(s * 127.1) * 43758.5; return x - Math.floor(x); };
 
 // hour here is a December hour: see winterHour in useGrid.ts
-export default function City({ hour, load }: { hour: number; load: number }) {
+export default function City({ hour, load, lights = 1 }: { hour: number; load: number; lights?: number }) { // lights: 0 is a dark city, 1 is fully on
   const ref = useRef<HTMLCanvasElement>(null);
-  const now = useRef({ hour, load }); now.current = { hour, load };
+  const now = useRef({ hour, load, lights }); now.current = { hour, load, lights };
   const draw = () => {
     const cv = ref.current; if (!cv) return;
     const d = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
     if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
     const g = cv.getContext('2d')!; g.setTransform(d, 0, 0, d, 0, 0);
-    const { hour, load } = now.current, [top, hor, far, near] = skyAt(hour);
+    const { hour, load, lights } = now.current, [top, hor, far, near] = skyAt(hour);
     const base = (cv.parentElement!.querySelector('.dial') as HTMLElement).offsetTop, u = Math.min(1, Math.max(.52, W / 1300)), copy = cv.parentElement!.querySelector('.copy')!;
     // buildings never climb into the text: short on the left on wide screens, shorter everywhere on phones
     const room = base - (copy.getBoundingClientRect().bottom - cv.getBoundingClientRect().top) - 14, phone = W < 820;
@@ -51,7 +51,7 @@ export default function City({ hour, load }: { hour: number; load: number }) {
     g.fillStyle = face; g.beginPath(); g.arc(sx, sy, R, 0, 7); g.fill();
     if (!up) { g.fillStyle = 'rgba(120,118,150,.1)'; for (const [a, b, c] of [[-.25, -.1, .3], [.25, .22, .24], [.1, -.42, .16]]) { g.beginPath(); g.arc(sx + a * R, sy + b * R, c * R, 0, 7); g.fill(); } }
 
-    const share = .08 + .74 * load, dark = isDark(hour) || hour > 16.3 || hour < 7.6, side = sx > W * .7 ? -1 : 1; // side: which face of each tower is in shade
+    const share = (.08 + .74 * load) * lights, dark = isDark(hour) || hour > 16.3 || hour < 7.6, side = sx > W * .7 ? -1 : 1; // side: which face of each tower is in shade
     const LIT = ['#ffdc98', '#ffe9c0', '#f9c26b', '#fff4df'];
     // one layer of towers: its color, how fine its windows are, how bright
     type Layer = { c: RGB; cw: number; ch: number; glow: number };
@@ -78,7 +78,7 @@ export default function City({ hour, load }: { hour: number; load: number }) {
     { const w = 74 * u, x = L(.675), c = x + w / 2, s = (k: number, a: number, b: number, n: number) => tier(C, c - w * k / 2, w * k, T * b, 210 + n, T * a); s(1, 0, .16, 1); s(.8, .16, .27, 2); s(.62, .27, .6, 3); s(.5, .6, .67, 4); s(.36, .67, .71, 5); s(.18, .71, .78, 6); s(.1, .78, .82, 7); spike(C, c, T * .82, T * 1.02, 3.6 * u); }
     { const w = 44 * u, x = L(.742), c = x + w / 2; for (const [k, a, b] of [[1, 0, .34], [.84, .34, .54], [.66, .54, .68], [.44, .68, .75]]) tier(C, c - w * k / 2, w * k, T * b, 260 + a * 9, T * a); spike(C, c, T * .75, T * .93, 3 * u); }
     { const w = 42 * u, x = L(.806), c = x + w / 2, h = T * .5; tier(C, x - w * .22, w * 1.44, T * .2, 221); tier(C, x, w, h, 222, T * .2); // the crown: narrowing arches, each with a lit rim
-      for (let k = 0; k < 6; k++) { const r = w * (.42 - k * .062), yy = base - h - k * T * .022, ry = T * .05; g.fillStyle = css(C.c); g.beginPath(); g.ellipse(c, yy + 1, r, ry, 0, Math.PI, 0); g.fill(); if (dark) { g.strokeStyle = `rgba(255,226,160,${.25 + .45 * load})`; g.lineWidth = .9; g.setLineDash([1.6, 2.2]); g.beginPath(); g.ellipse(c, yy + 1, r * .84, ry * .8, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.setLineDash([]); } } spike(C, c, h + T * .13, h + T * .33, 4.4 * u); }
+      for (let k = 0; k < 6; k++) { const r = w * (.42 - k * .062), yy = base - h - k * T * .022, ry = T * .05; g.fillStyle = css(C.c); g.beginPath(); g.ellipse(c, yy + 1, r, ry, 0, Math.PI, 0); g.fill(); if (dark) { g.strokeStyle = `rgba(255,226,160,${(.25 + .45 * load) * lights})`; g.lineWidth = .9; g.setLineDash([1.6, 2.2]); g.beginPath(); g.ellipse(c, yy + 1, r * .84, ry * .8, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.setLineDash([]); } } spike(C, c, h + T * .13, h + T * .33, 4.4 * u); }
     { const w = 42 * u, x = L(.874), h = T * .46; tier(C, x, w, h, 230); g.fillStyle = css(mixc(C.c, [255, 255, 255], .03)); g.beginPath(); g.moveTo(x, base - h + 1); g.lineTo(x, base - h - w * .72); g.lineTo(x + w, base - h + 1); g.fill(); }
     { const w = 17 * u, x = L(.945); tier({ ...C, cw: w / 3.2, ch: w / 3 }, x, w, T * .8, 240); }
     row(D, [30, 36], [.07, .2], 13, 4); haze(T * .16, .1);
