@@ -151,7 +151,7 @@ function Skills() {
       <ul>{SKILLS.map((k, i) => <li key={k.can} className={i === on ? 'on' : ''} onPointerEnter={e => e.pointerType === 'mouse' && setOn(i)}>
         <h3><button type="button" aria-pressed={i === on} onClick={() => setOn(i)} onFocus={() => setOn(i)}>{k.can}</button></h3><p>{k.proof}</p><p className="uses">{k.uses.join(', ')}</p></li>)}</ul>
       <div className="lights" aria-hidden="true">{KIT.map(w => { const n = lit.indexOf(w); return <span key={w} className={n < 0 ? '' : 'lit'} style={{ transitionDelay: n < 0 ? '0s' : `${n * 70}ms` }}>{w}</span>; })}</div>
-      <p className="more"><b>From the MBA:</b> financial modeling, valuation, and startup analysis with Big Red Ventures, Cornell’s student-run venture fund. <b>Also in the kit:</b> Excel, BigQuery, Tableau, Alteryx, Salesforce, Microsoft Dynamics, HubSpot, Figma, OpenAI Codex and Zapier.</p>
+      <p className="more"><b>From my Cornell MBA, finishing May 2027:</b> financial modeling, valuation, and startup analysis with Big Red Ventures, Cornell’s student-run venture fund. <b>Also in the kit:</b> Excel, BigQuery, Tableau, Alteryx, Salesforce, Microsoft Dynamics, HubSpot, Figma, OpenAI Codex and Zapier.</p>
     </div>
   );
 }
