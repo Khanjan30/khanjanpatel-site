@@ -134,6 +134,26 @@ function Storm() {
   );
 }
 
+// What he can do, the proof, and what he used to do it. Only list a tool under a skill if he really used it there.
+const SKILLS = [
+  { can: 'Find what the numbers are hiding', proof: 'Four departments at C1 worked from different numbers. I built the one model that showed where revenue really came from.', uses: ['SQL', 'Power BI', 'DAX', 'QlikView', 'Power Automate', 'Data modeling'] },
+  { can: 'See what’s coming', proof: 'At C1, I forecast which deals would close. Now Grid Pulse forecasts New York’s power demand every day.', uses: ['Forecasting', 'Python', 'SQL', 'Power BI', 'DAX', 'Claude'] },
+  { can: 'Turn a question into a working tool', proof: 'Grid Pulse is live for anyone to use. ChainScope helps my classmates learn the energy business.', uses: ['AI agents', 'Claude', 'Python', 'Vercel'] },
+  { can: 'Get people to act on it', proof: 'C1’s executives adopted my recommendations. With Kilowatch, we took the idea to 113 renters first.', uses: ['Executive briefings', 'Customer interviews', 'Experiment design', 'Process design', 'Market research'] },
+];
+const KIT = ['SQL', 'Executive briefings', 'Python', 'Forecasting', 'Power BI', 'Customer interviews', 'Claude', 'DAX', 'Process design', 'AI agents', 'QlikView', 'Experiment design', 'Vercel', 'Data modeling', 'Market research', 'Power Automate'];
+
+function Skills() {
+  const [on, setOn] = useState(0), lit = SKILLS[on].uses;
+  return (
+    <div className="skills">
+      <ul>{SKILLS.map((k, i) => <li key={k.can} className={i === on ? 'on' : ''} onPointerEnter={e => e.pointerType === 'mouse' && setOn(i)}>
+        <h3><button type="button" aria-pressed={i === on} onClick={() => setOn(i)} onFocus={() => setOn(i)}>{k.can}</button></h3><p>{k.proof}</p><p className="uses">{k.uses.join(', ')}</p></li>)}</ul>
+      <div className="lights" aria-hidden="true">{KIT.map(w => { const n = lit.indexOf(w); return <span key={w} className={n < 0 ? '' : 'lit'} style={{ transitionDelay: n < 0 ? '0s' : `${n * 70}ms` }}>{w}</span>; })}</div>
+    </div>
+  );
+}
+
 // What he is learning, by theme. Each one links to the place on the page where he is testing it.
 const QUESTIONS = [
   { topic: 'Energy', ask: 'Can you see tomorrow’s demand coming?', found: 'Mostly. Weather and routine shape the day. When routine breaks, so does the forecast: Christmas Eve was among my worst days.', to: '#peak', see: 'See Grid Pulse' },
@@ -145,11 +165,14 @@ const QUESTIONS = [
 export default function App() {
   useSettle(); const grid = useGrid(), { record } = grid, days = record.slice(-28);
   const [copied, setCopied] = useState('Copy email');
+  useEffect(() => { // a link to one section, like /#projects, opens at that section
+    const to = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (to) requestAnimationFrame(() => to.scrollIntoView({ behavior: 'instant' }));
+  }, []);
   const city = record.filter(r => r.cityMine < r.cityOperator).length, won = record.filter(r => r.mine < r.operator).length, avg = (k: 'mine' | 'operator') => (record.reduce((s, r) => s + r[k], 0) / record.length).toFixed(1);
   const mail = 'khanjanp3003@gmail.com';
   return (<>
     <nav className="bar" aria-label="Main"><div className="wrap">
-      <a className="me" href="#top">Khanjan Patel</a><a className="path" href="#morning">Experience</a><a className="path" href="#questions">Learning</a><a href="#projects">Projects</a><a href="#contact">Contact</a>
+      <a className="me" href="#top">Khanjan Patel</a><a className="path" href="#morning">Experience</a><a className="path" href="#questions">Learning</a><a href="#projects">Projects</a><a className="path" href="#skills">Skills</a><a href="#contact">Contact</a>
     </div></nav>
     <main>
       <Hero grid={grid} />
@@ -200,6 +223,12 @@ export default function App() {
         <h2>Other problems I’ve taken on.</h2>
         <div className="work"><List items={school} /><List items={client} /></div>
       </div></section>
+      <section className="hour nine" id="skills"><div className="wrap">
+        <h2>What I bring on day one.</h2>
+        <p className="big">The problem can be new. These aren’t.</p>
+        <Skills />
+        <p className="cap wide">Also in the kit: Excel, BigQuery, Tableau, Alteryx, Salesforce, Microsoft Dynamics, HubSpot, Figma, OpenAI Codex and Zapier.</p>
+      </div></section>
       <section className="hour nine" id="evening"><div className="wrap">
         <div className="lead"><h2>Read the player, not the score.</h2><p className="big">Twelve years of national-level tennis taught me to look for the habit behind the shot. Now you try.</p></div>
         <Tennis />
@@ -215,10 +244,6 @@ export default function App() {
         <h2>So, what are you stuck on?</h2>
         <p className="big">If it’s new to me, even better. I’m open to part-time work now and full-time roles from May 2027, in energy, data, product and strategy.</p>
         <div className="reach"><a className="go" href={`mailto:${mail}`}>{mail}</a><button type="button" className="go alt" onClick={() => navigator.clipboard.writeText(mail).then(() => setCopied('Email copied'), () => setCopied('Select the address to copy'))}>{copied}</button><a className="go alt" href="https://www.linkedin.com/in/khanjan-patel30/">LinkedIn</a></div>
-        <dl className="kit">
-          <div><dt>Data</dt><dd>SQL, Python, BigQuery, Excel</dd></div><div><dt>Reporting</dt><dd>Power BI, Tableau, QlikView, Alteryx</dd></div>
-          <div><dt>AI and automation</dt><dd>Claude, OpenAI Codex, Power Automate, Zapier</dd></div><div><dt>Business and product</dt><dd>Salesforce, Microsoft Dynamics, HubSpot, Figma, Vercel</dd></div>
-        </dl>
         <footer><span>Khanjan Patel, New York City</span><span>Demand data: New York Independent System Operator. Window lights are illustrative.</span></footer>
       </div></section>
     </main>
