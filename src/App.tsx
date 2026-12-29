@@ -24,6 +24,15 @@ const chapters = (v: number[]): Chapter[] => {
 };
 const line = (v: number[], x: (i: number) => number, y: (n: number) => number) => v.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join('');
 
+// The story in order. The opening screen lists these, and each section starts with the same name, so a stranger always knows where they are.
+const STORY = [
+  { id: 'morning', name: 'C1', short: 'Risk in a company’s sales', full: 'C1, formerly ConvergeOne', role: 'Sales operations and business intelligence', when: 'Until February 2026' },
+  { id: 'midday', name: 'Khavda', short: 'A giant energy park in India', full: 'Khavda Renewable Energy Park', role: 'Shadowing the teams on site, in India', when: 'February to May 2026' },
+  { id: 'peak', name: 'Grid Pulse', short: 'New York’s power demand', full: 'Grid Pulse', role: 'My own project, during my Cornell Tech MBA', when: 'Since November 2026' },
+  { id: 'resilus', name: 'Resilus', short: 'Buildings ready for storms', full: 'Resilus', role: 'Startup, Chief Operating Officer', when: 'Today' },
+];
+const Chapter = ({ id }: { id: string }) => { const c = STORY.find(x => x.id === id)!; return <p className="chap"><b>{c.full}</b><span>{c.role}</span><span>{c.when}</span></p>; };
+
 function Hero({ grid }: { grid: Grid }) {
   const { actual, date } = grid, lo = Math.min(...actual), hi = Math.max(...actual);
   const [picked, setH] = useState<number | null>(null), [clockNow, setClock] = useState(hourInNewYork), h = picked ?? clockNow, // opens at the current New York time, on yesterday's numbers
@@ -52,9 +61,10 @@ function Hero({ grid }: { grid: Grid }) {
       <City hour={sky} load={(at(actual, h) - lo) / (hi - lo)} lights={k} />
       <div className="wrap copy w-full">
         <h1>Give me a problem I’ve never seen.</h1>
-        <p className="big">I’m Khanjan Patel, an MBA candidate at Cornell Tech. A new field doesn’t slow me down. I’ve gone from a company’s sales data, to a solar park in India, to New York’s power grid.</p>
+        <p className="big">I’m Khanjan Patel, an MBA candidate at Cornell Tech with a background in business data. I learn new fields fast. The one I’ve chosen is energy.</p>
       </div>
       <div className="dial"><div className="wrap">
+        <ol className="parts" aria-label="My story in four parts">{STORY.map(c => <li key={c.id}><a href={`#${c.id}`}><b>{c.name}</b><span>{c.short}</span></a></li>)}</ol>
         <div className="row">
           <div className="now">
             <div><span className="t">{clock(shown)}</span><small>{isYesterday(date) ? 'Yesterday, ' : ''}{shortDate(date)}</small></div>
@@ -167,10 +177,14 @@ const QUESTIONS = [
 // The same menu on every page. On the main page the links scroll; elsewhere they go back to that section.
 function Nav({ go, here }: { go: Go; here: Page }) {
   const to = (hash: string) => here === 'home' ? { href: hash } : { href: `/${hash}`, onClick: (e: MouseEvent) => go(e, 'home', hash) };
+  const menu = useRef<HTMLDetailsElement>(null), shut = () => { if (menu.current) menu.current.open = false; };
+  const links = <><a {...to('#morning')}>Experience</a><a href="/learning" aria-current={here === 'learning' ? 'page' : undefined} onClick={e => go(e, 'learning')}>Learning</a><a {...to('#projects')}>Projects</a><a {...to('#skills')}>Skills</a><a {...to('#contact')}>Contact</a></>;
+  useEffect(() => { const out = (e: Event) => { if (!menu.current?.contains(e.target as Node)) shut(); }; const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') shut(); }; addEventListener('pointerdown', out); addEventListener('keydown', esc); return () => { removeEventListener('pointerdown', out); removeEventListener('keydown', esc); }; }, []);
   return (
     <nav className="bar" aria-label="Main"><div className="wrap">
       <a className="me" {...(here === 'home' ? { href: '#top' } : { href: '/', onClick: (e: MouseEvent) => go(e, 'home', '#top') })}>Khanjan Patel</a>
-      <a className="path" {...to('#morning')}>Experience</a><a className="path" href="/learning" aria-current={here === 'learning' ? 'page' : undefined} onClick={e => go(e, 'learning')}>Learning</a><a {...to('#projects')}>Projects</a><a className="path" {...to('#skills')}>Skills</a><a {...to('#contact')}>Contact</a>
+      <div className="wide">{links}</div>
+      <details className="menu" ref={menu}><summary>Menu</summary><div onClick={shut}>{links}</div></details>
     </div></nav>
   );
 }
@@ -191,24 +205,27 @@ function Home({ go }: { go: Go }) {
     <main>
       <Hero grid={grid} />
       <section className="hour morning" id="morning"><div className="wrap">
+        <Chapter id="morning" />
         <div className="two">
-          <div><h2>First, a sales pipeline with a hidden risk.</h2><p className="big">At C1 (formerly ConvergeOne), sales, finance, marketing and operations each worked from different numbers. I built one model for all of them, and the risk came into view: most of the revenue rested on a small group of customers.</p></div>
+          <div><h2>The risk hiding in a sales pipeline.</h2><p className="big">Sales, finance, marketing and operations each worked from different numbers. I built one model for all of them. It showed that most of the revenue rested on a small group of customers.</p></div>
           <div className="share"><div className="hundred" role="img" aria-label="One hundred dots, ten of them highlighted">{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < 10 ? 'on' : ''} />)}</div><div><div className="n">77%</div><p className="big">of revenue came from 10% of customers, the red dots.</p></div></div>
         </div>
         <ul className="facts">
-          <li><b>Weekly to hourly</b>Leaders went from one numbers meeting a week to pipeline reviews every two days, on live data.</li>
-          <li><b>5+ hours a week</b>Saved for each person who used to pull and clean the data by hand.</li>
-          <li><b>From report to decision</b>Leadership adopted my recommendations on which offerings to drop and how every deal is recorded.</li>
+          <li><b>Weekly to hourly</b>Leaders stopped waiting for a weekly numbers meeting and worked from live data.</li>
+          <li><b>5+ hours a week</b>Saved for each person who used to prepare the data by hand.</li>
+          <li><b>From report to decision</b>Leadership took my advice on which offerings to drop.</li>
         </ul>
       </div></section>
       <section className="hour midday" id="midday"><div className="wrap">
-        <h2>Then, an energy park five times the size of Paris.</h2>
-        <p className="big">Khavda, in the desert of western India, is being built to become the world’s largest renewable energy park. In 2026 I spent four months there, moving between the teams who plan it, build it and run it.</p>
-        <p className="big" style={{ marginTop: 16 }}>I went in thinking the hard part was making clean power. The harder part comes after: saving the midday sun for the evening, and building enough lines to carry it to people. That’s when I chose energy.</p>
+        <Chapter id="midday" />
+        <h2>An energy park five times the size of Paris.</h2>
+        <p className="big">At C1 I read an operation through its data. At Khavda I could walk through one. It is being built to become the world’s largest renewable energy park, and I moved between the teams who plan it, build it and run it.</p>
+        <p className="big" style={{ marginTop: 16 }}>I expected making clean power to be the hard part. The harder part is saving the midday sun for the evening, and getting it to the people who need it. That’s when I chose energy.</p>
       </div><Field /></section>
       <section className="hour five" id="peak"><div className="wrap">
-        <h2>Then, tomorrow’s power demand for a whole state.</h2>
-        <p className="big">I wanted to understand New York’s grid, so I tried to predict it. Grid Pulse forecasts every hour of tomorrow, and I score it in public against the operator who runs the grid.</p>
+        <Chapter id="peak" />
+        <h2>New York’s power demand, a day ahead.</h2>
+        <p className="big">Khavda showed me how power gets made. Back in New York, I wanted to know when people use it. Grid Pulse forecasts every hour of tomorrow, and I score it in public against the operator who runs the grid.</p>
         <div className="pulse"><Chart grid={grid} />
         <div className="score">
           <div><div className="n">{won} of {record.length}</div><p className="big">days since December 1, Grid Pulse came closer than the operator did{ties ? `, with ${ties} tied` : ''}.</p></div>
@@ -217,21 +234,22 @@ function Home({ go }: { go: Go }) {
             <a className="go" href="https://gridpulseny.vercel.app/">Open Grid Pulse</a></div>
         </div></div>
       </div></section>
+      <section className="hour afternoon" id="projects"><div className="wrap">
+        <h2>Smaller projects along the way.</h2>
+        <div className="work"><div><p className="group">School projects</p><List items={school} /></div><div><p className="group">Client work</p><List items={client} /></div></div>
+        <p className="next">I’m also working through four questions about energy and climate. <a href="/learning" onClick={e => go(e, 'learning')}>See what I’m learning</a></p>
+      </div></section>
       <section className="hour seven" id="resilus"><div className="wrap">
-        <h2>Now, getting buildings ready for the next storm.</h2>
-        <p className="big">In 2025, 24 weather and climate disasters cost the US $118.5 billion. I’m Chief Operating Officer of Resilus, a startup that helps apartment owners protect their buildings before one hits, and recover faster after.</p>
+        <Chapter id="resilus" />
+        <h2>Apartment buildings, ready for the next storm.</h2>
+        <p className="big">At C1 I looked for risk in a company. Resilus looks for it in the places people live. In 2025, 24 weather and climate disasters cost the US $118.5 billion. We want apartment owners ready before one hits, and back on their feet sooner after.</p>
         <Storm />
         <ul className="facts">
-          <li><b>What I do</b>I lead customer discovery. Owners tell us how they prepare today, and that decides what we build.</li>
-          <li><b>Where we are</b>Early stage. The first version starts with prevention: what puts a building at risk, and what to fix first.</li>
+          <li><b>What I do</b>I lead customer discovery. Owners’ answers decide what we build.</li>
+          <li><b>Where we are</b>Early stage, starting with prevention.</li>
           <li><b>Own or manage buildings?</b>Tell me how you prepare today. <a href="https://resilus.ai/">Visit resilus.ai</a></li>
         </ul>
         <p className="src">Source: Climate Central, disasters costing $1 billion or more each, in 2026 dollars. The three stages show what Resilus is being designed to do.</p>
-      </div></section>
-      <section className="hour afternoon" id="projects"><div className="wrap">
-        <h2>Other problems I’ve taken on.</h2>
-        <div className="work"><List items={school} /><List items={client} /></div>
-        <p className="next">I’m also working through four questions about energy and climate. <a href="/learning" onClick={e => go(e, 'learning')}>See what I’m learning</a></p>
       </div></section>
       <section className="hour nine" id="skills"><div className="wrap">
         <h2>What I bring on day one.</h2>
