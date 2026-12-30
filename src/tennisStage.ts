@@ -1,7 +1,8 @@
-// Draws the tennis match: a floodlit clay court at night, with two motion-captured figures.
+// Draws the tennis match: a floodlit clay court at night, with two clay figures moved by recordings of real players.
 // The rules live in tennis.ts. There, z runs away from the viewer; here it is flipped to suit three.js.
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -17,34 +18,22 @@ const v1 = V(), v2 = V();
 const rnd = (n: number) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 const canvas = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')!); return c; };
 
-// Tennis kit, built as soft tubes around the resting figure and tied to the same bones.
-type Slice = { c: number[]; rx: number; rz: number; w: [string, number][] };
-function garment(slices: Slice[], along: 'x' | 'y', skel: T.Skeleton, mat: T.Material, like: T.SkinnedMesh) {
-  const R = 22, pos: number[] = [], si: number[] = [], sw: number[] = [], idx: number[] = [], bone = (n: string) => skel.bones.findIndex(b => b.name.replace(/^mixamorig:?/, '') === n);
-  slices.forEach((s, i) => { for (let j = 0; j <= R; j++) { const a = j / R * Math.PI * 2, u = Math.cos(a) * s.rx, v = Math.sin(a) * s.rz; along === 'y' ? pos.push(s.c[0] + u, s.c[1], s.c[2] + v) : pos.push(s.c[0], s.c[1] + u, s.c[2] + v); const w = [...s.w, ['Hips', 0], ['Hips', 0], ['Hips', 0]].slice(0, 4) as [string, number][]; si.push(...w.map(x => bone(x[0]))); sw.push(...w.map(x => x[1])); if (i && j < R) { const p = (i - 1) * (R + 1) + j, q = p + R + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); } } });
-  const g = new T.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4)); g.computeVertexNormals();
-  const n = g.attributes.normal; for (let i = 0; i < slices.length; i++) { const a = i * (R + 1), b = a + R; const m = V(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, m.x, m.y, m.z); n.setXYZ(b, m.x, m.y, m.z); }
-  const k = new T.SkinnedMesh(g, mat); k.bind(skel, like.bindMatrix); k.castShadow = k.receiveShadow = true; k.frustumCulled = false; like.parent!.add(k);
-}
-type Kit = { skin: string; hair: string; shirt: string; shorts: string; trim: string; racket: string };
+type Kit = { skin: string; cloth: string; racket: string; /** parts of the model this player does not wear */ off: string[] };
 
+/** One player: a figure in matte clay, with one bright thing in his hand. */
 export class Figure {
   root: T.Group; b: Record<string, T.Object3D> = {}; racket: T.Group; body: Athlete;
-  constructor(gltf: { scene: T.Object3D; animations: T.AnimationClip[] }, face: number, hand: 1 | -1, kit: Kit) {
+  constructor(gltf: { scene: T.Object3D }, face: number, hand: 1 | -1, kit: Kit) {
     // face: 1 looks toward the viewer. hand: which hand holds the racket, 1 is right.
-    this.root = clone(gltf.scene) as T.Group; const meshes: T.SkinnedMesh[] = []; this.root.traverse(o => { this.b[o.name.replace(/^mixamorig:?/, '')] = o; if ((o as T.SkinnedMesh).isSkinnedMesh) meshes.push(o as T.SkinnedMesh); });
-    const frame = kit.racket, cloth = (c: string) => new T.MeshStandardMaterial({ color: c, roughness: .85, side: T.DoubleSide, envMapIntensity: .6 }), skin = new T.Color(kit.skin), white = new T.Color('#f1eee8'), trim = new T.Color(kit.trim), top = new T.Color(kit.shirt), low = new T.Color(kit.shorts);
-    for (const m of meshes) { m.castShadow = true; m.frustumCulled = false; const g = m.geometry = m.geometry.clone(), p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = Math.abs(p.getX(i)); (y < .03 ? trim : y < .2 ? white : x > .66 && x < .735 ? white : y > 1.05 && (y < 1.505 && x < .31 || x > .07 && x < .3 && y < 1.6) ? top : y > .62 && y <= 1.05 && x < .24 ? low : skin).toArray(c, i * 3); } g.setAttribute('color', new T.BufferAttribute(c, 3)); m.material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, envMapIntensity: .6 }); }
-    const m0 = meshes[0], K = m0.skeleton, shirt = cloth(kit.shirt), shorts = cloth(kit.shorts), t = (y: number, rx: number, rz: number, w: [string, number][], z = .008): Slice => ({ c: [0, y, z], rx, rz, w });
-    garment([t(.9, .226, .184, [['Hips', 1]], -.004), t(.98, .21, .17, [['Hips', 1]], -.002), t(1.06, .194, .154, [['Hips', .5], ['Spine', .5]], .002), t(1.14, .184, .145, [['Spine', 1]]), t(1.22, .192, .152, [['Spine', .4], ['Spine1', .6]], .01), t(1.3, .204, .16, [['Spine1', .7], ['Spine2', .3]], .012), t(1.37, .214, .155, [['Spine2', 1]], .004), t(1.43, .216, .146, [['Spine2', 1]], -.014), t(1.475, .186, .124, [['Spine2', 1]], -.022), t(1.508, .112, .092, [['Spine2', 1]], -.02), t(1.52, .066, .066, [['Spine2', .6], ['Neck', .4]], -.016)], 'y', K, shirt, m0);
-    for (const e of [1, -1]) { const n = e > 0 ? 'Left' : 'Right'; garment([.1, .15, .2, .26, .33].map((x, i) => ({ c: [e * x, 1.428, -.055], rx: [.09, .1, .098, .092, .09][i], rz: [.09, .098, .095, .092, .09][i], w: (i < 1 ? [[n + 'Shoulder', 1]] : i < 2 ? [[n + 'Shoulder', .5], [n + 'Arm', .5]] : [[n + 'Arm', 1]]) as [string, number][] })), 'x', K, shirt, m0);
-      garment([[.99, .098, .13, 1], [.95, .104, .143, .8], [.88, .118, .148, .3], [.78, .116, .135, 0], [.68, .114, .125, 0], [.6, .113, .12, 0]].map(([y, rx, rz, h]) => ({ c: [e * .098, y, 0], rx, rz, w: [['Hips', h], [n + 'UpLeg', 1 - h]] as [string, number][] })), 'y', K, shorts, m0); this.b[n + 'Arm'].position.multiplyScalar(1.16); }
-    const H = this.b.Head, hair = new T.Mesh(new T.SphereGeometry(.098, 20, 14, 0, Math.PI * 2, 0, Math.PI * .56), new T.MeshStandardMaterial({ color: kit.hair, roughness: .9 })); hair.scale.set(.98, 1.12, 1.18); hair.castShadow = true; this.root.updateWorldMatrix(true, true); const hw = H.getWorldPosition(V()); hair.position.set(hw.x, 1.705, hw.z - .012); hair.rotation.x = -.32; this.root.add(hair); hair.updateWorldMatrix(true, false); H.attach(hair);
-    this.racket = new T.Group(); const metal = new T.MeshStandardMaterial({ color: frame, roughness: .3, metalness: .5 }), grip = new T.MeshStandardMaterial({ color: '#f4f0e8', roughness: .9 });
-    const hoop = new T.Mesh(new T.TorusGeometry(.135, .011, 8, 36), metal); hoop.scale.y = 1.3; hoop.position.y = .5; const shaft = (x: number) => { const m = new T.Mesh(new T.CylinderGeometry(.008, .009, .2, 6), metal); m.position.set(x, .245, 0); m.rotation.z = -x * 5.5; return m; };
-    const h = new T.Mesh(new T.CylinderGeometry(.017, .019, .24, 8), grip); h.position.y = .05;
-    const pts: number[] = []; for (let i = -5; i <= 5; i++) { const x = i * .022, y = Math.sqrt(Math.max(0, 1 - (x / .13) ** 2)) * .17; pts.push(x, .5 - y, 0, x, .5 + y, 0); } for (let i = -7; i <= 7; i++) { const y = i * .022, x = Math.sqrt(Math.max(0, 1 - (y / .17) ** 2)) * .13; pts.push(-x, .5 + y, 0, x, .5 + y, 0); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); this.racket.add(hoop, shaft(.035), shaft(-.035), h, new T.LineSegments(g, new T.LineBasicMaterial({ color: '#fff', transparent: true, opacity: .55 }))); this.racket.traverse(o => { o.castShadow = true; });
+    this.root = clone(gltf.scene) as T.Group; const clay = (c: string, r: number) => new T.MeshStandardMaterial({ color: c, roughness: r, vertexColors: true, side: T.DoubleSide, envMapIntensity: .75 }), skin = clay(kit.skin, .62), cloth = clay(kit.cloth, .86);
+    this.root.traverse(o => { this.b[o.name] = o; const m = o as T.SkinnedMesh; if (m.isSkinnedMesh) { m.visible = !kit.off.includes(m.name); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.material = /body|eyes|hair/.test(m.name) ? skin : cloth; } });
+    this.racket = new T.Group(); const paint = new T.MeshStandardMaterial({ color: kit.racket, roughness: .42, emissive: kit.racket, emissiveIntensity: .1 }), wrap = new T.MeshStandardMaterial({ color: new T.Color(kit.racket).multiplyScalar(.72), roughness: .9 });
+    const tube = (p: number[][], r: number, n: number, closed = false) => new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(q => V(q[0], q[1])), closed, 'centripetal'), n, r, 8, closed), paint);
+    const hoop = tube(Array.from({ length: 28 }, (_, i) => { const a = i / 28 * Math.PI * 2; return [Math.cos(a) * .131, .5 + Math.sin(a) * .172 * (Math.sin(a) < 0 ? 1.03 : 1)]; }), .0105, 72, true); hoop.scale.z = 1.7;
+    const arms = [-1, 1].map(e => { const m = tube([[e * .008, .165], [e * .016, .215], [e * .05, .29], [e * .088, .368]], .0095, 14); m.scale.z = 1.6; return m; });
+    const grip = new T.Mesh(new T.CylinderGeometry(.0165, .0175, .225, 8), wrap), butt = new T.Mesh(new T.CylinderGeometry(.0175, .021, .02, 8), wrap); grip.position.y = .055; butt.position.y = -.066;
+    const pts: number[] = []; for (let i = -7; i <= 7; i++) { const x = i * .0165, y = Math.sqrt(Math.max(0, 1 - (x / .128) ** 2)) * .168; pts.push(x, .5 - y, 0, x, .5 + y, 0); } for (let i = -9; i <= 9; i++) { const y = i * .0175, x = Math.sqrt(Math.max(0, 1 - (y / .168) ** 2)) * .128; pts.push(-x, .5 + y, 0, x, .5 + y, 0); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); this.racket.add(hoop, ...arms, grip, butt, new T.LineSegments(g, new T.LineBasicMaterial({ color: kit.racket, transparent: true, opacity: .6 }))); this.racket.traverse(o => { o.castShadow = true; });
     this.body = new Athlete(this.b, this.root, this.racket, face, hand < 0);
   }
 }
@@ -95,8 +84,8 @@ export async function createStage(cv: HTMLCanvasElement, small: boolean, calm: b
   const glow = new T.CanvasTexture(canvas(128, 128, g => { const f = g.createRadialGradient(64, 64, 0, 64, 64, 64); f.addColorStop(0, 'rgba(255,246,224,1)'); f.addColorStop(.18, 'rgba(255,236,200,.42)'); f.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = f; g.fillRect(0, 0, 128, 128); }));
   for (const [x, z] of [[-17, -36], [17, -36]]) { const y = 15.5, mast = new T.Mesh(new T.CylinderGeometry(.16, .28, y, 8), dark); mast.position.set(x, y / 2, z); s.add(mast); if (!small) for (let i = 0; i < 12; i++) { const l = new T.Mesh(new T.CircleGeometry(.36, 16), new T.MeshBasicMaterial({ color: new T.Color(4.2, 3.9, 3.3), fog: false })); l.position.set(x + (i % 4 - 1.5) * .92, y + Math.floor(i / 4) * .92, z + .3); s.add(l); } const g = new T.Sprite(new T.SpriteMaterial({ map: glow, blending: T.AdditiveBlending, depthWrite: false, fog: false, opacity: .5 })); g.position.set(x, y + .9, z + 1); g.scale.setScalar(17); s.add(g); }
 
-  const raw = Uint8Array.from(atob(model), c => c.charCodeAt(0)), gltf = await new GLTFLoader().parseAsync(raw.buffer, '');
-  const you = new Figure(gltf, -1, -1, { skin: '#a56a45', hair: '#1c110c', shirt: '#ffd43d', shorts: '#1b1c33', trim: '#e9552f', racket: '#f4f4f4' }), him = new Figure(gltf, 1, 1, { skin: '#c98f6b', hair: '#3a2415', shirt: '#f3f0ea', shorts: '#23314f', trim: '#23314f', racket: '#15151b' }); s.add(you.root, you.racket, him.root, him.racket);
+  const raw = Uint8Array.from(atob(model), c => c.charCodeAt(0)), gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(raw.buffer, '');
+  const you = new Figure(gltf, -1, -1, { skin: '#c0a88c', cloth: '#d2c4ae', racket: '#ffd43d', off: ['hairB'] }), him = new Figure(gltf, 1, 1, { skin: '#a3a3a6', cloth: '#c4c4c6', racket: '#ff7a4d', off: ['hairA', 'band', 'wristL'] }); s.add(you.root, you.racket, him.root, him.racket);
 
   // ball, its shadow, its trail, dust and the marks it leaves
   const ball = new T.Mesh(new T.SphereGeometry(.068, 20, 14), new T.MeshStandardMaterial({ color: '#d8f23c', emissive: '#c4e01c', emissiveIntensity: .55, roughness: .8 })); ball.castShadow = true; s.add(ball);
@@ -147,6 +136,7 @@ export async function createStage(cv: HTMLCanvasElement, small: boolean, calm: b
     const j = first ? 1 : Math.min(1, dt * 5 + .015); cam.position.lerp(v1, j); look.lerp(v2, j); cam.lookAt(look); cam.updateProjectionMatrix(); first = false;
     comp ? comp.render() : r.render(s, cam);
   };
+  await r.compileAsync(s, cam); // prepare every material now, so nothing stutters the first time it appears
   // if the device cannot keep up, trade polish for speed: first the glow, then sharpness, then shadows
   let slowFrames = 0, frames = 0, tier = 0;
   const pace = (sec: number) => { if (sec <= 0 || tier > 2) return; frames++; if (sec > .03) slowFrames++; if (frames < 45) return; if (slowFrames > 27) { tier++; if (tier === 1) { comp?.dispose(); comp = null; } if (tier === 2) quality = 1; if (tier === 3) { key.castShadow = false; quality = .75; } size(W, H); } frames = slowFrames = 0; };

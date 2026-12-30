@@ -36,8 +36,8 @@ export default function Tennis() {
     const frame = (now: number) => {
       raf = 0; if (!stage || !seen) return; const m = match.current, live = playing(), real = Math.min(.05, (now - (last || now)) / 1000); last = now; stage.pace(real); let dt = 0;
       if (live) {
-        if (keys.size) target = Math.max(-5, Math.min(5, target + (keys.has('ArrowRight') ? 1 : -1) * real * 9));
-        const was = m.aim; m.aim += (target - m.aim) * Math.min(1, real * 22); if (real > 0) m.shake += (Math.abs(m.aim - was) / real - m.shake) * Math.min(1, real * 16);
+        if (keys.size) target = Math.max(-4.7, Math.min(4.7, target + (keys.has('ArrowRight') ? 1 : -1) * real * 9));
+        const was = m.aim; m.aim += (target - m.aim) * (1 - Math.exp(-real * 40)); if (real > 0) m.shake += (Math.abs(m.aim - was) / real - m.shake) * Math.min(1, real * 16);
         // practice balls wait for your swing. A match nobody is playing pauses itself.
         const think = m.deciding(), teach = m.level === 1 && lessons < 2, hold = teach && think && m.left() < .12; waited = hold ? waited + real : 0;
         if (waited > HOLD || m.missed > 1) { m.missed = 0; waited = 0; pause(true); raf = requestAnimationFrame(frame); return; }
@@ -58,13 +58,18 @@ export default function Tennis() {
     const load = async () => { try { const small = Math.min(innerWidth, c.clientWidth) < 700, { createStage } = await import('./tennisStage'), s = await createStage(c, small, calm); if (dead) return s.dispose(); stage = s; s.size(c.clientWidth, c.clientHeight); setState('ready'); run.current(); } catch (e) { console.warn('The tennis match could not start:', e); if (!dead) setState('none'); } };
     let asked = false; const near = new IntersectionObserver(([e]) => { if (e.isIntersecting && !asked) { asked = true; near.disconnect(); void load(); } }, { rootMargin: '700px' }), io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (e.intersectionRatio < .25) pause(); if (seen) run.current(); }, { threshold: [0, .25, .5] }), ro = new ResizeObserver(() => { if (stage && c.clientWidth) { stage.size(c.clientWidth, c.clientHeight); run.current(); } });
     near.observe(c); io.observe(c); ro.observe(c);
-    // the ring follows the mouse, trackpad or finger. The middle of the picture is the middle of the court.
-    const move = (e: PointerEvent) => { if (!playing() || !e.isPrimary) return; const r = c.getBoundingClientRect(); target = Math.max(-5, Math.min(5, (e.clientX - r.left - r.width / 2) / (Math.min(r.width, 1000) * .38) * 5)); };
-    const down = (e: PointerEvent) => { if (!playing() || !e.isPrimary) return; touch = e.pointerType !== 'mouse'; move(e); if (touch) { e.preventDefault(); c.setPointerCapture(e.pointerId); } else if (e.button === 0) { match.current.aim = target; swing(); } c.focus({ preventScroll: true }); };
+    // The ring follows how far the mouse, trackpad or finger moves, not where the pointer is. So there is no dead area at the sides:
+    // it turns back the moment you do. Near the edge of the window each step counts for more, so it always reaches the side line.
+    const EDGE = 4.7; let from: number | null = null;
+    const move = (e: PointerEvent) => {
+      if (!playing() || !e.isPrimary) { from = null; return; } const x = e.clientX, r = c.getBoundingClientRect(); if (from === null) { from = x; return; }
+      const dx = x - from, d = Math.sign(dx); if (!d) return; const room = Math.max(1, d > 0 ? innerWidth - 2 - from : from - 1), need = EDGE - target * d, gain = Math.max(EDGE / Math.min(420, r.width * .36), Math.min(.06, need / room)); from = x; target = Math.max(-EDGE, Math.min(EDGE, target + dx * gain));
+    };
+    const down = (e: PointerEvent) => { if (!playing() || !e.isPrimary) return; touch = e.pointerType !== 'mouse'; if (touch) { from = e.clientX; const r = c.getBoundingClientRect(); target = Math.max(-EDGE, Math.min(EDGE, (e.clientX - r.left - r.width / 2) / (r.width * .4) * EDGE)); } else move(e); if (touch) { e.preventDefault(); c.setPointerCapture(e.pointerId); } else if (e.button === 0) { match.current.aim = target; swing(); } c.focus({ preventScroll: true }); };
     const up = (e: PointerEvent) => { if (touch && e.isPrimary && playing()) { move(e); match.current.aim = target; swing(); } }; // on a phone, letting go is the swing
     const kd = (e: KeyboardEvent) => { if (!playing()) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); keys.add(e.key); } else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) swing(); } else if (e.key === 'Escape') pause(); }, ku = (e: KeyboardEvent) => { keys.delete(e.key); }, blur = () => keys.clear();
     const hide = () => { if (document.hidden) pause(); };
-    reset.current = () => { target = 0; rate = 1; lessons = Math.max(lessons, match.current.level > 1 ? 2 : 0); };
+    reset.current = () => { target = 0; from = null; rate = 1; lessons = Math.max(lessons, match.current.level > 1 ? 2 : 0); };
     addEventListener('pointermove', move); c.addEventListener('pointerdown', down); c.addEventListener('pointerup', up); c.addEventListener('keydown', kd); c.addEventListener('keyup', ku); c.addEventListener('blur', blur); document.addEventListener('visibilitychange', hide);
     return () => { dead = true; cancelAnimationFrame(raf); near.disconnect(); io.disconnect(); ro.disconnect(); stage?.dispose(); void audio.current?.close(); audio.current = null; removeEventListener('pointermove', move); c.removeEventListener('pointerdown', down); c.removeEventListener('pointerup', up); c.removeEventListener('keydown', kd); c.removeEventListener('keyup', ku); c.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', hide); };
   }, []);
